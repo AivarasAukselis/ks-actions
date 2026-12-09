@@ -2,7 +2,7 @@
 
 Each version's section becomes its release notes, which Kiosk Satellite shows before an update.
 
-## v1.1.1 - unreleased
+## v1.1.1 - 2026-12-09
 
 - **No more empty space** above and below the items: hidden parts of the card left their spacing behind.
 - **Looks like your other cards**: items are laid out as the built-in tiles, with the skin's disc, a semibold name and the state as grey text, a thin progress bar under it in place of the ring and badge, and buttons filled like the climate card's.
