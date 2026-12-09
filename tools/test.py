@@ -30,6 +30,16 @@ committed = card.read_text()
 subprocess.run([sys.executable, str(root / 'tools/card_template.py')], check=True)
 if card.read_text() != committed:
     raise SystemExit('assets/cards/live-activity.json was out of date with tools/card_template.py; it is now regenerated')
+# Features Kiosk Satellite 2026.12.10 added must not reach a kiosk that is older: minAppVersion has to say so.
+from card_template import NEWER_FEATURES
+def release(v):
+    return tuple(int(x) for x in v.split('.'))
+newer = [f for f in NEWER_FEATURES if f in committed]
+for c in manifest['dashboard']['cards']:
+    if c.get('size', {}).get('rows') == 'auto':
+        newer.append('rows: auto')
+if newer and release(manifest['minAppVersion']) < (2026, 12, 10):
+    raise SystemExit(f'{newer} need minAppVersion 2026.12.10 or later')
 
 # Renders both Home Assistant templates and refreshes tests/fixtures/live.json for the Java tests.
 subprocess.run([sys.executable, str(root / 'tools/test_templates.py')], check=True, cwd=root)

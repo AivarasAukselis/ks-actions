@@ -87,7 +87,15 @@ public final class LiveActivityTest {
         check(washer.get("finish") == null, "no countdown once finished");
         eq("Cotton", washer.get("line"), "program");
 
+        eq("1h 14m", dish.get("left_text"), "time left");
+        eq("ready 20:44", dish.get("ready_text"), "ready time");
+        approx(0.47, (Double) dish.get("ring"), "ring from the progress sensor");
+        eq("12 min ago · Cotton", washer.get("sub"), "finished line");
+        check(washer.get("left_text") == null, "nothing left once finished");
+
         Map<String, Object> pasta = find(r.events, "timer.pasta");
+        eq("4 min", pasta.get("left_text"), "timer left");
+        approx(0.6, (Double) pasta.get("ring"), "timer ring from its start and finish");
         eq(now + 4 * 60_000, pasta.get("finish"), "timer finish");
         eq(now - 6 * 60_000, pasta.get("start"), "timer start from its duration");
 
@@ -119,6 +127,9 @@ public final class LiveActivityTest {
 
         Map<String, Object> leak = find(r.problems, "binary_sensor.kitchen_leak");
         eq("Leak sensor · Kitchen", leak.get("line"), "device and area");
+        eq("Leak sensor · Kitchen · 2 h ago", leak.get("meta"), "with how long ago");
+        eq("#f44336", leak.get("color"), "problems are red");
+        eq("#ff9800", door.get("color"), "batteries are amber");
         eq("Check under the sink", leak.get("note"), "user note");
         check(((List<?>) leak.get("details")).contains(Arrays.asList("Last seen", "18:00")), "ISO attribute as a time");
         check(((List<?>) leak.get("details")).contains(Arrays.asList("Model", "Aqara SJCGQ11LM")), "model");
@@ -143,6 +154,10 @@ public final class LiveActivityTest {
         hub.fixedNow = now;
         Map<String, Object> settings = new HashMap<>();
         settings.put("runningSensors", true);
+        Map<String, Object> note = new HashMap<>();
+        note.put("entity", "binary_sensor.kitchen_leak");
+        note.put("note", "Check under the sink");
+        settings.put("notes", Collections.singletonList(note));
         settings.put("ignore", Collections.singletonList(Collections.singletonMap("entity", "binary_sensor.ignored_problem")));
         hub.start(settings);
         hub.drain();
@@ -167,18 +182,47 @@ public final class LiveActivityTest {
         eq(Boolean.TRUE, data.get("ready"), "ready");
         eq(6, ((List<?>) data.get("events")).size(), "events published");
         eq(3, ((List<?>) data.get("problems")).size(), "problems published");
-        eq("Washing machine", ((Map<?, ?>) data.get("last")).get("name"), "last finished");
+        eq("Washing machine finished at 19:18", data.get("last_text"), "last finished");
 
-        Map<String, Object> toggle = new HashMap<>();
-        toggle.put("args", Collections.singletonList("binary_sensor.kitchen_leak"));
-        hub.execute("toggle", toggle);
+        // A tap shows an item in place of the sections; back closes it.
+        hub.execute("toggle", args("binary_sensor.kitchen_leak"));
         hub.drain();
         eq("binary_sensor.kitchen_leak", host.lastData().get("open"), "tap opens details");
-        hub.execute("toggle", toggle);
+        Map<?, ?> detail = (Map<?, ?>) host.lastData().get("detail");
+        eq("problem", detail.get("type"), "detail of a problem");
+        eq("Check under the sink", detail.get("note"), "with its note");
+        hub.execute("back", new HashMap<>());
         hub.drain();
-        eq(null, host.lastData().get("open"), "second tap closes them");
+        eq(null, host.lastData().get("open"), "back closes it");
+        eq(null, host.lastData().get("detail"), "no detail");
 
-        hub.execute("dismiss", Collections.singletonMap("args", Collections.singletonList("sensor.washer_operation_state")));
+        // From the full list, back returns to the list.
+        hub.execute("toggle", args("@problems"));
+        hub.execute("toggle", args("binary_sensor.front_door_battery_plus_low"));
+        hub.drain();
+        eq("@problems", host.lastData().get("parent"), "opened from the full list");
+        hub.execute("back", new HashMap<>());
+        hub.drain();
+        eq("@problems", host.lastData().get("open"), "back to the full list");
+        hub.execute("toggle", args("@problems"));
+        hub.drain();
+        eq(null, host.lastData().get("open"), "the list closes like an item");
+
+        // Batteries replaced (the card asks first) calls Battery Notes.
+        hub.execute("toggle", args("binary_sensor.front_door_battery_plus_low"));
+        hub.execute("replace", args("binary_sensor.front_door_battery_plus_low"));
+        hub.drain();
+        hub.drain(); // The answer is handled in a task of its own.
+        eq(1, host.calls.size(), "calls Battery Notes");
+        eq("set_battery_replaced", host.calls.get(0).get("service"), "Battery Notes action");
+        eq(Collections.singletonMap("device_id", "dev_door"), host.calls.get(0).get("service_data"), "for the device");
+        check(String.valueOf(host.lastData().get("notice")).contains("Front door"), "says it is done");
+        hub.execute("replace", args("binary_sensor.remote_battery_low"));
+        hub.drain();
+        eq(1, host.calls.size(), "no Battery Notes, nothing to call");
+        hub.execute("back", new HashMap<>());
+
+        hub.execute("dismiss", args("sensor.washer_operation_state"));
         hub.drain();
         eq(5, ((List<?>) host.lastData().get("events")).size(), "dismissed");
 
@@ -197,6 +241,10 @@ public final class LiveActivityTest {
         hub.drain();
         check(host.subscriptions.containsKey("discover-3"), "new discovery on settings change");
         hub.stop();
+    }
+
+    static Map<String, Object> args(String arg) {
+        return Collections.singletonMap("args", Collections.singletonList(arg));
     }
 
     static Map<String, Object> result(Object value) {
@@ -233,6 +281,7 @@ public final class LiveActivityTest {
     static final class FakeHost implements PluginHost {
         final Map<String, Map<String, Object>> subscriptions = new LinkedHashMap<>();
         final List<Map<String, Object>> published = new ArrayList<>();
+        final List<Map<String, Object>> calls = new ArrayList<>();
         String status = "";
 
         Map<String, Object> lastData() { return published.get(published.size() - 1); }
@@ -242,6 +291,10 @@ public final class LiveActivityTest {
             callback.onResult(true, null, null);
         }
         @Override public synchronized void haUnsubscribe(String key) { subscriptions.remove(key); }
+        @Override public synchronized void haCall(Map<String, Object> message, CommandCallback callback) {
+            calls.add(message);
+            callback.onResult(true, null, null);
+        }
         @Override public synchronized void publishCardData(String key, Map<String, Object> data) {
             if (!"live".equals(key)) throw new AssertionError("data key " + key);
             published.add(data);

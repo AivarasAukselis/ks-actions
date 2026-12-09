@@ -45,9 +45,13 @@ final class Hub {
     private String error;
     private String discoverKey, liveKey;
     private int next;
-    private String open;
-    private ScheduledFuture<?> collapse, retry;
+    /** The item or list the card shows instead of its sections ("@events", "@problems" or a key), and where back goes. */
+    private String open, parent;
+    private String notice;
+    private long noticeUntil;
+    private ScheduledFuture<?> collapse, retry, clear;
     private final Map<String, Long> dismissed = new HashMap<>();
+    private List<Map<String, Object>> lastProblems = new ArrayList<>();
     private final Map<String, Long> finishedSince = new HashMap<>();
     private String lastName;
     private long lastAt;
@@ -72,8 +76,9 @@ final class Hub {
             discover();
         });
         exec.scheduleWithFixedDelay(() -> safely(this::discover), DISCOVER_EVERY_MS, DISCOVER_EVERY_MS, TimeUnit.MILLISECONDS);
-        // Finish times pass and "finished at" ages out without a state change.
-        exec.scheduleWithFixedDelay(() -> safely(this::publish), 60_000, 60_000, TimeUnit.MILLISECONDS);
+        // Countdowns and "12 min ago" change every minute without a state change: redraw on the minute.
+        long now = System.currentTimeMillis();
+        exec.scheduleAtFixedRate(() -> safely(this::publish), 60_000 - now % 60_000 + 500, 60_000, TimeUnit.MILLISECONDS);
     }
 
     void configure(Map<String, Object> raw) {
@@ -99,20 +104,29 @@ final class Hub {
         post(() -> {
             switch (command) {
                 case "toggle":
-                    open = arg == null || arg.equals(open) ? null : arg;
-                    if (collapse != null) collapse.cancel(false);
-                    if (open != null) {
-                        collapse = exec.schedule(() -> safely(() -> { open = null; publish(); }), COLLAPSE_AFTER_MS,
-                            TimeUnit.MILLISECONDS);
+                    if (arg == null) {
+                        show(null, null);
+                    } else if (arg.startsWith("@")) {
+                        show(arg.equals(open) ? null : arg, null);
+                    } else if (arg.equals(open)) {
+                        show(parent, null);
+                    } else {
+                        // From a full list, back returns to it.
+                        show(arg, open != null && open.startsWith("@") ? open : null);
                     }
-                    publish();
+                    break;
+                case "back":
+                    show(parent, null);
                     break;
                 case "dismiss":
                     if (arg != null && finishedSince.containsKey(arg)) {
                         dismissed.put(arg, finishedSince.get(arg));
-                        if (arg.equals(open)) open = null;
-                        publish();
+                        if (arg.equals(open)) show(parent, null);
+                        else publish();
                     }
+                    break;
+                case "replace":
+                    replace(arg);
                     break;
                 case "refresh":
                     discover();
@@ -121,6 +135,46 @@ final class Hub {
                     host.log("Unknown command " + command);
             }
         });
+    }
+
+    /** Shows an item or a full list in the card, or the sections again; closes by itself after two minutes. */
+    private void show(String what, String back) {
+        open = what;
+        parent = what == null ? null : back;
+        if (collapse != null) collapse.cancel(false);
+        if (open != null) {
+            collapse = exec.schedule(() -> safely(() -> show(null, null)), COLLAPSE_AFTER_MS, TimeUnit.MILLISECONDS);
+        }
+        publish();
+    }
+
+    /** Battery Notes' set_battery_replaced. The card's button asks with Kiosk Satellite's confirmation first. */
+    private void replace(String key) {
+        Map<String, Object> problem = key == null ? null : find(lastProblems, key);
+        Object data = problem == null ? null : problem.get("replace");
+        if (!(data instanceof Map)) return;
+        Map<String, Object> message = new LinkedHashMap<>();
+        message.put("type", "call_service");
+        message.put("domain", "battery_notes");
+        message.put("service", "set_battery_replaced");
+        message.put("service_data", new LinkedHashMap<>((Map<?, ?>) data));
+        String name = String.valueOf(problem.get("name"));
+        host.haCall(message, (ok, result, err) -> post(() -> {
+            notice = ok ? "Batteries of " + name + " marked as replaced" : "Could not mark them replaced: " + err;
+            noticeUntil = now() + 8_000;
+            schedulePublish(8_500);
+            publish();
+        }));
+    }
+
+    private void schedulePublish(long delay) {
+        if (clear != null) clear.cancel(false);
+        clear = exec.schedule(() -> safely(this::publish), delay, TimeUnit.MILLISECONDS);
+    }
+
+    private static Map<String, Object> find(List<Map<String, Object>> list, String key) {
+        for (Map<String, Object> m : list) if (key.equals(m.get("key"))) return m;
+        return null;
     }
 
     void onEvent(String event, Map<String, Object> payload) {
@@ -218,6 +272,8 @@ final class Hub {
         }
     }
 
+    private long now() { return fixedNow > 0 ? fixedNow : System.currentTimeMillis(); }
+
     private void scheduleRetry() {
         if (retry != null && !retry.isDone()) return;
         retry = exec.schedule(() -> safely(() -> {
@@ -232,7 +288,7 @@ final class Hub {
     }
 
     private void publish() {
-        long now = fixedNow > 0 ? fixedNow : System.currentTimeMillis();
+        long now = now();
         Presenter.Result r = new Presenter(now, TimeZone.getDefault(), Locale.getDefault())
             .present(rows, settings.notes, dismissed);
         for (Map<String, Object> e : r.events) {
@@ -245,19 +301,32 @@ final class Hub {
             }
         }
         List<Map<String, Object>> events = settings.showLive ? r.events : new ArrayList<>();
+        lastProblems = r.problems;
+        // An item that resolved itself while open: back to where it was opened from.
+        Map<String, Object> detail = null;
+        if (open != null && !open.startsWith("@")) {
+            Map<String, Object> e = find(events, open), p = find(r.problems, open);
+            if (e != null) { detail = new LinkedHashMap<>(e); detail.put("type", "event"); }
+            else if (p != null) { detail = new LinkedHashMap<>(p); detail.put("type", "problem"); }
+            else { open = parent; parent = null; }
+        }
+        if (notice != null && now > noticeUntil) notice = null;
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("ready", loaded);
         data.put("events", events);
         data.put("problems", r.problems);
         data.put("open", open);
+        data.put("parent", parent);
+        data.put("detail", detail);
+        data.put("notice", notice);
         data.put("error", error);
-        Map<String, Object> last = null;
+        String last = null;
         if (lastName != null && now - lastAt < LAST_FINISHED_MS) {
-            last = new LinkedHashMap<>();
-            last.put("name", lastName);
-            last.put("at", lastAt);
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault());
+            f.setTimeZone(TimeZone.getDefault());
+            last = lastName + " finished at " + f.format(new java.util.Date(lastAt));
         }
-        data.put("last", last);
+        data.put("last_text", last);
         try {
             host.publishCardData(DATA_KEY, data);
         } catch (RuntimeException ex) {

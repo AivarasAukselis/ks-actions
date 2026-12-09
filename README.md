@@ -4,7 +4,7 @@ A native dashboard card for [Kiosk Satellite](https://github.com/jxlarrea/kiosk-
 
 - **Running now**: dishwashers, washing machines, dryers, ovens, timers, vacuums and anything else you add, each with a progress ring, its phase and program, the time left and when it will be ready. Finished appliances stay until you tap **Done** or empty them.
 - **All quiet**: when nothing runs, the card says so, with the last thing that finished.
-- **Needs attention**: problem sensors and low batteries, newest first. Tap one to see your notes, its device and area, how long it has been wrong, and for batteries, which ones to buy, with a **Batteries replaced** button.
+- **Needs attention**: problem sensors and low batteries, newest first. Tap one and the card shows its details: your notes, its device and area, how long it has been wrong, and for batteries, which ones to buy, with a **Batteries replaced** button.
 
 It finds the entities in Home Assistant by itself. No YAML and no per-appliance setup.
 
@@ -38,11 +38,13 @@ Time left accepts all common forms: a finish timestamp, a remaining time as a ti
 | Needs attention | Red | Needs attention or Error |
 | Finished | Full and green, with **Done** | Finished, and how long ago |
 
-Problems are red and low batteries amber. Tap an item to expand it; tap again, or wait two minutes, and it closes.
+Problems are red and low batteries amber.
+
+Each section shows up to **Items per section** items, then a **+N more** row. Tap an item and the card shows its details in place of the sections; tap a section's title or **+N more** for the full list. The arrow, or two minutes without a tap, brings the sections back. The card is as tall as what it shows, so it is small when all is quiet.
 
 ## Requirements
 
-- **Kiosk Satellite 2026.12.10 or newer**, with a native dashboard. The card grows with its content, and its taps run plugin commands; both need 2026.12.10. Older releases refuse the plugin.
+- **Kiosk Satellite 2026.12.10 or newer**, with a native dashboard. The card sizes itself to its content and asks before marking batteries replaced; both need 2026.12.10. Older releases refuse the plugin.
 - Home Assistant. Battery Notes is optional, for battery types and the **Batteries replaced** button.
 
 ## Installation
@@ -84,6 +86,7 @@ These apply to every Live activity card on the kiosk.
 | Title | None | A heading over the card |
 | Show what is running | On | The Running now section and the quiet state |
 | Show what needs attention | On | The Needs attention section |
+| Items per section | 4 | How many items each section shows before **+N more** |
 | Say when all is quiet | On | The All quiet / Nothing running line when nothing runs |
 
 Two cards with different switches make a Running now card and a Needs attention card.
@@ -96,7 +99,7 @@ The plugin talks only to your Home Assistant, through Kiosk Satellite's connecti
 2. **Live** subscribes to `assets/templates/live.jinja` with those IDs. Home Assistant renders it again only when one of them changes, and it returns only what is live or wrong, with device, area and Battery Notes details.
 3. The plugin turns those rows into the card's data. The card counts down and fills the rings itself each minute, without asking Home Assistant.
 
-Taps run the plugin's `toggle` and `dismiss` commands through `ks://plugin/live-activity/...` links. The **refresh** command looks for new entities at once; it can be mapped to a gesture or a dashboard button.
+Taps run the plugin's `toggle`, `back`, `dismiss` and `replace` commands through `ks://plugin/live-activity/...` links; **Batteries replaced** asks with Kiosk Satellite's confirmation first. The **refresh** command looks for new entities at once; it can be mapped to a gesture or a dashboard button.
 
 The plugin's page in Plugin Manager shows how many appliances, timers, problem and battery sensors it watches, or what went wrong.
 
