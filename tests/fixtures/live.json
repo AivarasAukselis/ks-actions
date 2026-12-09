@@ -1,0 +1,234 @@
+{
+ "now": 1796841000000,
+ "discovery": {
+  "app": [
+   [
+    "sensor.dishwasher_operation_state",
+    "sensor.dishwasher_program_progress",
+    "sensor.dishwasher_remaining_program_time",
+    null,
+    "sensor.dishwasher_program_phase",
+    "sensor.dishwasher_active_program"
+   ],
+   [
+    "sensor.heat_pump_operation_state",
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "sensor.tumble_dryer",
+    null,
+    "sensor.tumble_dryer_remaining_time",
+    null,
+    "sensor.tumble_dryer_program_phase",
+    null
+   ],
+   [
+    "sensor.washer_operation_state",
+    "sensor.washer_program_progress",
+    null,
+    "sensor.washer_program_finish_time",
+    null,
+    "select.washer_active_program"
+   ]
+  ],
+  "timer": [
+   "timer.idle",
+   "timer.pasta"
+  ],
+  "vac": [
+   "vacuum.roborock"
+  ],
+  "run": [],
+  "prob": [
+   "binary_sensor.boiler_fault",
+   "binary_sensor.kitchen_leak"
+  ],
+  "bat": [
+   "binary_sensor.front_door_battery_low",
+   "binary_sensor.front_door_battery_plus_low",
+   "binary_sensor.remote_battery_low"
+  ]
+ },
+ "live": {
+  "rows": [
+   {
+    "t": "app",
+    "id": "sensor.dishwasher_operation_state",
+    "s": "run",
+    "lc": 1796838120.0,
+    "n": "Dishwasher Operation State",
+    "fn": "Dishwasher Operation State",
+    "ic": null,
+    "ar": "Kitchen",
+    "mf": null,
+    "md": null,
+    "p": "47",
+    "r": "1.25",
+    "ru": "h",
+    "rdc": null,
+    "rt": 1796840940.0,
+    "f": null,
+    "ph": "Drying",
+    "pg": "Eco 50°C"
+   },
+   {
+    "t": "app",
+    "id": "sensor.tumble_dryer",
+    "s": "in_use",
+    "lc": 1796839200.0,
+    "n": "Tumble dryer",
+    "fn": "tumble dryer",
+    "ic": null,
+    "ar": null,
+    "mf": "Miele",
+    "md": "TWV780",
+    "p": null,
+    "r": "35",
+    "ru": "min",
+    "rdc": null,
+    "rt": 1796839200.0,
+    "f": null,
+    "ph": "Drying",
+    "pg": null
+   },
+   {
+    "t": "app",
+    "id": "sensor.washer_operation_state",
+    "s": "finished",
+    "lc": 1796840280.0,
+    "n": "Washing machine",
+    "fn": "washer operation state",
+    "ic": null,
+    "ar": "Utility room",
+    "mf": "Bosch",
+    "md": "WAX32M42",
+    "p": "100",
+    "r": null,
+    "ru": null,
+    "rdc": null,
+    "rt": null,
+    "f": "2026-12-09T19:18:00+01:00",
+    "ph": null,
+    "pg": "Cotton"
+   },
+   {
+    "t": "timer",
+    "id": "timer.pasta",
+    "s": "active",
+    "n": "Pasta",
+    "lc": 1796839200.0,
+    "fa": "2026-12-09T19:34:00+01:00",
+    "du": "0:10:00",
+    "rm": null,
+    "ic": null,
+    "ar": null
+   },
+   {
+    "t": "vac",
+    "id": "vacuum.roborock",
+    "s": "cleaning",
+    "n": "Roborock",
+    "lc": 1796839200.0,
+    "bl": 67,
+    "ic": null,
+    "ar": null
+   },
+   {
+    "t": "manual",
+    "id": "sensor.car_charging_state",
+    "s": "charging",
+    "sl": "Charging",
+    "lc": 1796839200.0,
+    "n": "Car",
+    "ic": "mdi:car-electric",
+    "ar": null,
+    "p": "63",
+    "r": null,
+    "ru": null,
+    "rdc": null,
+    "rt": null,
+    "ph": null
+   },
+   {
+    "t": "prob",
+    "id": "binary_sensor.kitchen_leak",
+    "n": "Kitchen leak",
+    "lc": 1796833800.0,
+    "ar": "Kitchen",
+    "dv": "dev_leak",
+    "dn": "Leak sensor",
+    "mf": "Aqara",
+    "md": "SJCGQ11LM",
+    "ic": null,
+    "at": [
+     [
+      "last_seen",
+      "2026-12-09T18:00:00"
+     ],
+     [
+      "linkquality",
+      "120"
+     ]
+    ]
+   },
+   {
+    "t": "bat",
+    "id": "binary_sensor.front_door_battery_low",
+    "n": "front door battery low",
+    "lc": 1796839200.0,
+    "ar": null,
+    "dv": "dev_door",
+    "dn": "Front door",
+    "mf": "Aqara",
+    "md": "MCCGQ11LM",
+    "ic": null,
+    "bt": "CR1632",
+    "note": "Twist the cover anticlockwise",
+    "rep": null,
+    "bn": true,
+    "src": null,
+    "lvl": "8"
+   },
+   {
+    "t": "bat",
+    "id": "binary_sensor.front_door_battery_plus_low",
+    "n": "Front door Battery+ low",
+    "lc": 1796754600.0,
+    "ar": "Hall",
+    "dv": "dev_door",
+    "dn": "Front door",
+    "mf": "Aqara",
+    "md": "MCCGQ11LM",
+    "ic": null,
+    "bt": "CR1632",
+    "note": "Twist the cover anticlockwise",
+    "rep": "2026-03-14T10:00:00+00:00",
+    "bn": true,
+    "src": null,
+    "lvl": "8"
+   },
+   {
+    "t": "bat",
+    "id": "binary_sensor.remote_battery_low",
+    "n": "Remote battery low",
+    "lc": 1796839200.0,
+    "ar": "Living room",
+    "dv": "dev_remote",
+    "dn": "Remote",
+    "mf": "IKEA",
+    "md": "E1524",
+    "ic": null,
+    "bt": null,
+    "note": null,
+    "rep": null,
+    "bn": false,
+    "src": null,
+    "lvl": "5"
+   }
+  ]
+ }
+}

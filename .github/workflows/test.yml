@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+# Based on .github/workflows/build.yml from Kiosk Satellite Plugins
+# (https://github.com/jxlarrea/kiosk-satellite-plugins), Apache-2.0. Changed: runs on every push, installs Jinja2 for
+# the template tests and keeps the ZIP as a workflow artifact instead of attaching it to a release.
+name: Test and build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install Android build tools
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Install Jinja2
+        run: python3 -m pip install --user jinja2
+      - name: Test
+        run: python3 tools/test.py
+      - name: Build
+        run: python3 tools/build.py --android-platform 35
+      # For Plugin Manager > Developer Tools > Install from ZIP. Releases come from build.yml.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-activity-zip
+          path: dist/*.zip

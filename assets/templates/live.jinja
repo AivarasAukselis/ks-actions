@@ -1,0 +1,117 @@
+{#- What is live now, from the entities discovery found. Only names entities by ID, so Home Assistant renders it again
+    when one of them changes and not on every change in the house.
+    Variables: d (discovery output), manual [{entity, states, name, icon, progress, remaining, detail}], lite (bool).
+    Output: {"rows": [{t: app|timer|vac|run|manual|prob|bat, ...}]} -#}
+{%- set ns = namespace(rows=[]) -%}
+{%- set live = ['run', 'running', 'in_use', 'inuse', 'program_running', 'pause', 'paused', 'delayedstart', 'delayed_start', 'waiting_to_start', 'actionrequired', 'action_required', 'rinse_hold', 'failure', 'error', 'finished', 'program_ended', 'end', 'ended', 'complete', 'completed', 'done'] -%}
+{%- set skip = ['friendly_name', 'device_class', 'icon', 'entity_picture', 'attribution', 'supported_features', 'restored', 'assumed_state', 'unit_of_measurement', 'state_class'] -%}
+
+{#- Appliances: a status sensor and the siblings discovery found next to it. -#}
+{%- for a in d.app -%}
+{%- set so = expand(a[0]) | first -%}
+{%- if so -%}
+{%- set k = so.state | lower | regex_replace('^.*[.]', '') -%}
+{%- if k in live -%}
+{%- set dev = device_id(so.entity_id) -%}
+{%- set ro = (expand(a[2]) | first) if a[2] else none -%}
+{%- set ns.rows = ns.rows + [{
+  't': 'app', 'id': so.entity_id, 's': k, 'lc': as_timestamp(so.last_changed),
+  'n': ((device_attr(dev, 'name_by_user') or device_attr(dev, 'name')) if dev else none) or so.name,
+  'fn': so.name, 'ic': so.attributes.icon | default(none), 'ar': area_name(so.entity_id),
+  'mf': device_attr(dev, 'manufacturer') if dev else none, 'md': device_attr(dev, 'model') if dev else none,
+  'p': states(a[1]) if a[1] else none,
+  'r': ro.state if ro else none, 'ru': (ro.attributes.unit_of_measurement | default(none)) if ro else none,
+  'rdc': (ro.attributes.device_class | default(none)) if ro else none, 'rt': as_timestamp(ro.last_updated) if ro else none,
+  'f': states(a[3]) if a[3] else none,
+  'ph': state_translated(a[4]) if a[4] else none,
+  'pg': state_translated(a[5]) if a[5] else none
+}] -%}
+{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
+
+{%- for so in expand(d.timer) if so.state in ['active', 'paused'] -%}
+{%- set ns.rows = ns.rows + [{
+  't': 'timer', 'id': so.entity_id, 's': so.state, 'n': so.name, 'lc': as_timestamp(so.last_changed),
+  'fa': so.attributes.finishes_at | default(none), 'du': so.attributes.duration | default(none),
+  'rm': so.attributes.remaining | default(none), 'ic': so.attributes.icon | default(none), 'ar': area_name(so.entity_id)
+}] -%}
+{%- endfor -%}
+
+{%- for so in expand(d.vac) if so.state in ['cleaning', 'returning', 'mowing', 'paused', 'error'] -%}
+{%- set ns.rows = ns.rows + [{
+  't': 'vac', 'id': so.entity_id, 's': so.state, 'n': so.name, 'lc': as_timestamp(so.last_changed),
+  'bl': so.attributes.battery_level | default(none), 'ic': so.attributes.icon | default(none), 'ar': area_name(so.entity_id)
+}] -%}
+{%- endfor -%}
+
+{%- for so in expand(d.run) if so.state == 'on' -%}
+{%- set ns.rows = ns.rows + [{
+  't': 'run', 'id': so.entity_id, 's': 'running', 'n': so.name, 'lc': as_timestamp(so.last_changed),
+  'ic': so.attributes.icon | default(none), 'ar': area_name(so.entity_id)
+}] -%}
+{%- endfor -%}
+
+{#- Activities set up in the plugin's settings. -#}
+{%- for m in manual -%}
+{%- set so = expand(m.entity) | first -%}
+{%- if so -%}
+{%- set st = so.state | lower -%}
+{%- set on = (st in m.states) if m.states | length > 0 else (st not in ['off', 'idle', 'standby', 'unknown', 'unavailable', 'none', '', '0', 'false', 'inactive', 'ready', 'docked']) -%}
+{%- if on -%}
+{%- set ro = (expand(m.remaining) | first) if m.remaining else none -%}
+{%- set ns.rows = ns.rows + [{
+  't': 'manual', 'id': so.entity_id, 's': st, 'sl': state_translated(so.entity_id), 'lc': as_timestamp(so.last_changed),
+  'n': m.name or so.name, 'ic': m.icon or (so.attributes.icon | default(none)), 'ar': area_name(so.entity_id),
+  'p': states(m.progress) if m.progress else none,
+  'r': ro.state if ro else none, 'ru': (ro.attributes.unit_of_measurement | default(none)) if ro else none,
+  'rdc': (ro.attributes.device_class | default(none)) if ro else none, 'rt': as_timestamp(ro.last_updated) if ro else none,
+  'ph': state_translated(m.detail) if m.detail else none
+}] -%}
+{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
+
+{#- Problems, with what their device and attributes say. -#}
+{%- for so in expand(d.prob) if so.state == 'on' -%}
+{%- if ns.rows | length < 80 -%}
+{%- set dev = device_id(so.entity_id) -%}
+{%- set at = namespace(l=[]) -%}
+{%- if not lite -%}
+{%- for k, v in so.attributes.items() if k not in skip and at.l | length < 6 -%}
+{%- set at.l = at.l + [[k, (v | string)[:80]]] -%}
+{%- endfor -%}
+{%- endif -%}
+{%- set ns.rows = ns.rows + [{
+  't': 'prob', 'id': so.entity_id, 'n': so.name, 'lc': as_timestamp(so.last_changed), 'ar': area_name(so.entity_id),
+  'dv': dev, 'dn': ((device_attr(dev, 'name_by_user') or device_attr(dev, 'name')) if dev else none),
+  'mf': device_attr(dev, 'manufacturer') if dev else none, 'md': device_attr(dev, 'model') if dev else none,
+  'ic': so.attributes.icon | default(none), 'at': at.l
+}] -%}
+{%- endif -%}
+{%- endfor -%}
+
+{#- Low batteries. Battery Notes puts the battery type on its own sensor; for other battery sensors the device's
+    Battery Notes entities, if any, say it. -#}
+{%- for so in expand(d.bat) if so.state == 'on' -%}
+{%- if ns.rows | length < 80 -%}
+{%- set dev = device_id(so.entity_id) -%}
+{%- set ents = (device_entities(dev) | list) if dev else [] -%}
+{%- set tsens = ents | select('search', '^sensor[.].*_battery_type$') | first -%}
+{%- set plus = ents | select('search', '^sensor[.].*_battery_plus$') | first -%}
+{%- set lvl = ents | select('match', 'sensor[.]') | select('is_state_attr', 'device_class', 'battery') | first -%}
+{%- set ns.rows = ns.rows + [{
+  't': 'bat', 'id': so.entity_id, 'n': so.name, 'lc': as_timestamp(so.last_changed), 'ar': area_name(so.entity_id),
+  'dv': dev, 'dn': ((device_attr(dev, 'name_by_user') or device_attr(dev, 'name')) if dev else none),
+  'mf': device_attr(dev, 'manufacturer') if dev else none, 'md': device_attr(dev, 'model') if dev else none,
+  'ic': so.attributes.icon | default(none),
+  'bt': so.attributes.battery_type_and_quantity | default(states(tsens) if tsens else none),
+  'note': so.attributes.note | default((state_attr(tsens, 'note') if tsens else none)),
+  'rep': (so.attributes.battery_last_replaced | default(none)) | string if so.attributes.battery_last_replaced is defined else none,
+  'bn': so.attributes.battery_type is defined or tsens is defined,
+  'src': so.attributes.source_entity_id | default(none),
+  'lvl': states(plus) if plus else (states(lvl) if lvl else none)
+}] -%}
+{%- endif -%}
+{%- endfor -%}
+{{ {'rows': ns.rows} | tojson }}

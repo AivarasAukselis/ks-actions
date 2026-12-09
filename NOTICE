@@ -1,0 +1,65 @@
+Live Activity
+Copyright 2026 Aivaras Aukselis
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product is an independent plugin for Kiosk Satellite. It is not
+affiliated with or endorsed by Kiosk Satellite, Home Assistant, Battery Notes,
+Home Connect, BSH or Miele.
+
+--------------------------------------------------------------------------------
+Third-party material
+--------------------------------------------------------------------------------
+
+Kiosk Satellite Plugins SDK and tooling
+https://github.com/jxlarrea/kiosk-satellite-plugins
+(commit 7cba873fcb942b5c8b6c6095280cab9e852d72b4)
+By Xavier Larrea (jxlarrea) and Kiosk Satellite contributors
+Licensed under the Apache License, Version 2.0
+
+  Copied unmodified:
+    sdk/src/me/jxl/kiosk/plugins/*.java   SDK interfaces. Compile-time only:
+                                          tools/build.py leaves them out of
+                                          the plugin package, and Kiosk
+                                          Satellite supplies them at runtime.
+    tools/build.py
+    tools/android_sdk.py
+    tools/plugin_manifest.py
+    tools/plugin_assets.py
+    tools/check-sdk.py
+    tools/community_plugins.py
+    tools/test_android_sdk.py
+    tools/test_plugin_manifest.py
+    tools/test_plugin_assets.py
+    LICENSE                               The Apache License 2.0 text.
+
+  Modified (each file says what changed):
+    tools/test.py
+    .github/workflows/build.yml           actions/checkout@v6 and Jinja2.
+    .github/workflows/test.yml            Derived from .github/workflows/build.yml.
+
+Kiosk Satellite
+https://github.com/jxlarrea/kiosk-satellite
+Copyright (c) 2026 Xavier Larrea
+Licensed under CC BY-NC-ND 4.0, with an additional permission for independent
+plugins (PLUGIN-EXCEPTION.md in that repository). This plugin talks to an
+unmodified Kiosk Satellite only through its published plugin SDK and contains
+no Kiosk Satellite application code. Kiosk Satellite itself remains under its
+own license.
+
+--------------------------------------------------------------------------------
+Credits
+--------------------------------------------------------------------------------
+
+- src/liveactivity/Json.java is shared with the author's Energy Price Chart
+  plugin.
+- Battery details come from Battery Notes
+  (https://github.com/andrew-codechimp/HA-Battery-Notes) entities and its
+  battery_notes.set_battery_replaced action, as that project documents them.
+  No Battery Notes code is included.
+- The card replaces the author's own conditional, config-template-card,
+  entity-progress-card-template and auto-entities setup. None of those cards'
+  code is included.
+- Icons named in the card template (mdi:...) are Material Design Icons, drawn by
+  Kiosk Satellite; none are bundled with this plugin. docs/mock.png was drawn
+  with the @mdi/font package (Apache-2.0 / SIL OFL 1.1) and is a picture only.

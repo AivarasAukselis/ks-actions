@@ -1,0 +1,48 @@
+{#- Finds what the card can show. Runs once, then every 10 minutes: it walks whole domains, so the plugin does not
+    keep it subscribed. Variables: opts {appliances, timers, vacuums, running, problems, batteries}, ignore [ids].
+    Output: {"app": [[status, progress, remaining, finish, phase, program], ...], "timer": [...], "vac": [...],
+             "run": [...], "prob": [...], "bat": [...]} -#}
+{%- set ns = namespace(app=[], timer=[], vac=[], run=[], prob=[], bat=[]) -%}
+{%- set suffix = '_(operation_?state|operation_?status|machine_?state|appliance_?state|current_?status|run_?state|cycle_?state|program_?state|program_?status)$' -%}
+{%- set runlike = ['run', 'running', 'in_use', 'inuse', 'program_running'] -%}
+{%- if opts.appliances -%}
+{%- for s in states.sensor if s.entity_id not in ignore -%}
+{%- set id = s.entity_id -%}
+{%- set o = s.attributes.options if s.attributes.options is defined else none -%}
+{%- set by_options = o is not none and o is iterable and o is not string and (o | map('string') | map('lower') | select('in', runlike) | list | length > 0) -%}
+{%- if id is search(suffix) or by_options -%}
+{%- set dev = device_id(id) -%}
+{%- set sib = (device_entities(dev) | list) if dev else [] -%}
+{%- if sib | length == 0 -%}
+{%- set prefix = id.split('.')[1] | regex_replace(suffix, '') -%}
+{%- set sib = states.sensor | map(attribute='entity_id') | select('search', '^sensor[.]' ~ prefix ~ '_') | list -%}
+{%- endif -%}
+{%- set f = namespace(progress=none, remaining=none, finish=none, phase=none, program=none) -%}
+{%- for e in sib if e != id and (e.startswith('sensor.') or e.startswith('select.')) -%}
+{%- set n = e.split('.')[1] -%}
+{%- if f.progress is none and 'progress' in n -%}{%- set f.progress = e -%}
+{%- elif f.remaining is none and 'remaining' in n -%}{%- set f.remaining = e -%}
+{%- elif f.finish is none and n is search('finish|end_time|completion|ready_at|done_at') -%}{%- set f.finish = e -%}
+{%- elif f.phase is none and 'phase' in n -%}{%- set f.phase = e -%}
+{%- elif f.program is none and n is search('(active|selected|current)_program$|_program$') -%}{%- set f.program = e -%}
+{%- endif -%}
+{%- endfor -%}
+{%- set ns.app = ns.app + [[id, f.progress, f.remaining, f.finish, f.phase, f.program]] -%}
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{%- if opts.timers -%}
+{%- set ns.timer = states.timer | map(attribute='entity_id') | reject('in', ignore) | list -%}
+{%- endif -%}
+{%- if opts.vacuums -%}
+{%- set ns.vac = (states.vacuum | map(attribute='entity_id') | list) + (states.lawn_mower | map(attribute='entity_id') | list) -%}
+{%- set ns.vac = ns.vac | reject('in', ignore) | list -%}
+{%- endif -%}
+{%- for s in states.binary_sensor if s.entity_id not in ignore -%}
+{%- set dc = s.attributes.device_class if s.attributes.device_class is defined else none -%}
+{%- if dc == 'problem' and opts.problems -%}{%- set ns.prob = ns.prob + [s.entity_id] -%}
+{%- elif dc == 'battery' and opts.batteries -%}{%- set ns.bat = ns.bat + [s.entity_id] -%}
+{%- elif dc == 'running' and opts.running -%}{%- set ns.run = ns.run + [s.entity_id] -%}
+{%- endif -%}
+{%- endfor -%}
+{{ {'app': ns.app[:24], 'timer': ns.timer[:24], 'vac': ns.vac[:12], 'run': ns.run[:40], 'prob': ns.prob[:200], 'bat': ns.bat[:200]} | tojson }}
