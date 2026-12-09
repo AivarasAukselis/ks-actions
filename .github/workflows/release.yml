@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Aivaras Aukselis
+#
+# Publishes a release when a push to main carries a new version in kiosk-satellite-plugin.json. It tests and builds
+# the package, tags the commit v<version> and creates the release with the manifest, ZIP and checksum attached, as
+# github-actions[bot], which is what Kiosk Satellite checks. Release notes come from that version's section of
+# CHANGELOG.md. A push that keeps the version publishes nothing.
+#
+# A release created with the workflow token does not start build.yml, so the package is never attached twice.
+# Releases published by hand still go through build.yml.
+name: Publish release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Is this version new?
+        id: version
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('kiosk-satellite-plugin.json'))['version'])")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version is already released."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Releasing v$version."
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Release notes
+        if: steps.version.outputs.new == 'true'
+        run: python3 tools/release_notes.py "${{ steps.version.outputs.version }}" > "$RUNNER_TEMP/notes.md"
+      - uses: actions/setup-java@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        if: steps.version.outputs.new == 'true'
+        uses: android-actions/setup-android@v4
+      - name: Install Android build tools
+        if: steps.version.outputs.new == 'true'
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Install Jinja2
+        if: steps.version.outputs.new == 'true'
+        run: python3 -m pip install --user jinja2
+      - name: Test
+        if: steps.version.outputs.new == 'true'
+        run: python3 tools/test.py
+      - name: Build
+        if: steps.version.outputs.new == 'true'
+        run: python3 tools/build.py --android-platform 35 --version "${{ steps.version.outputs.version }}"
+      - name: Tag and publish
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git tag "v$VERSION" "$GITHUB_SHA"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            dist/*.zip dist/*.zip.sha256 dist/kiosk-satellite-plugin.json

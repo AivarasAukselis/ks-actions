@@ -59,7 +59,7 @@ Or, in Kiosk Satellite:
 
 Then edit a native dashboard, choose **Add card** and pick **Live activity** under Information.
 
-Kiosk Satellite installs the latest stable release. Publishing a release runs the **Release** workflow, which builds the package and attaches it. Every push also builds a ZIP you can download from the run under [Actions](https://github.com/AivarasAukselis/hs-actions/actions) and install with **Plugin Manager > Developer Tools > Install from ZIP**.
+Kiosk Satellite installs the latest stable release. A new version in `kiosk-satellite-plugin.json`, pushed to `main` with its section in [CHANGELOG.md](CHANGELOG.md), is published by the **Publish release** workflow; see [Releases](#releases). Every push also builds a ZIP you can download from the run under [Actions](https://github.com/AivarasAukselis/hs-actions/actions) and install with **Plugin Manager > Developer Tools > Install from ZIP**.
 
 ## Settings
 
@@ -130,6 +130,14 @@ python3 tools/build.py         # builds dist/live-activity-<version>.zip (needs 
 | `tools/card_template.py` | Source of the card's template, `assets/cards/live-activity.json` |
 | `src/liveactivity/Hub.java` | Subscriptions, commands, card data |
 | `src/liveactivity/Presenter.java` | Rows to activities and problems: states, time left, progress, details, notes |
+
+## Releases
+
+1. Set the new `version` in `kiosk-satellite-plugin.json`, such as `1.2.0`.
+2. Add `## v1.2.0 - date` to `CHANGELOG.md` with what changed. It becomes the release notes Kiosk Satellite shows before an update.
+3. Push to `main`. **Publish release** runs the tests, builds the package, tags the commit `v1.2.0` and publishes the release with the manifest, ZIP and checksum. A push that keeps the version publishes nothing.
+
+A release published by hand still works: **Release** (`build.yml`) builds and attaches the package to it.
 
 ## Author
 
