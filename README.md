@@ -10,7 +10,7 @@ It finds the entities in Home Assistant by itself. No YAML and no per-appliance 
 
 ![A mock of the card](docs/mock.png)
 
-*The picture is an HTML mock of the card's layout in a dark skin. On the kiosk the card is drawn by Kiosk Satellite in your dashboard's skin.*
+*The picture is an HTML mock of the card in a dark skin's colors. On the kiosk Kiosk Satellite draws it in your dashboard's skin, with the built-in tiles' disc and type sizes.*
 
 ## What it finds
 
@@ -30,13 +30,15 @@ Time left accepts all common forms: a finish timestamp, a remaining time as a ti
 
 ## Reading the card
 
-| State | Ring | Badge |
+Items look like the built-in tiles: an icon on a tinted disc, the name, and the state as grey text. Running items have a thin progress bar under their state and the time left on the right.
+
+| State | Disc | State text |
 | --- | --- | --- |
-| Running | Your skin's primary color, filling with progress | Running (or Cleaning, Mowing, Charging...) |
+| Running | Your skin's primary color | Running (or Cleaning, Mowing, Charging...), the phase and program |
 | Delayed start | Grey | Delayed start |
 | Paused | Amber, with the time that was left | Paused |
 | Needs attention | Red | Needs attention or Error |
-| Finished | Full and green, with **Done** | Finished, and how long ago |
+| Finished | Green, with **Done** | Finished, and how long ago |
 
 Problems are red and low batteries amber.
 

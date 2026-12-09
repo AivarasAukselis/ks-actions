@@ -30,6 +30,39 @@ committed = card.read_text()
 subprocess.run([sys.executable, str(root / 'tools/card_template.py')], check=True)
 if card.read_text() != committed:
     raise SystemExit('assets/cards/live-activity.json was out of date with tools/card_template.py; it is now regenerated')
+# Layout rules the card's blocks need on the kiosk.
+def walk(block, path, visit):
+    if isinstance(block, dict):
+        visit(block, path)
+        for k, v in block.items():
+            walk(v, f'{path}.{k}', visit)
+    elif isinstance(block, list):
+        for i, v in enumerate(block):
+            walk(v, f'{path}[{i}]', visit)
+
+def unwrap(b):
+    while isinstance(b, dict) and b.get('type') == 'box' and 'child' in b and 'width' not in b:
+        b = b['child']
+    return b
+
+layout = []
+def check_layout(b, path):
+    kids = [c for c in b.get('children', []) if isinstance(c, dict)] if b.get('type') in ('row', 'column') else []
+    # Rows and columns put their gap even around a hidden child: such gaps leave empty space on the card.
+    if b.get('gap') and any('visible' in c for c in kids):
+        layout.append(f'{path}: a gap around a child that can hide')
+    if b.get('type') == 'repeat' and b.get('gap') and 'index <' in json.dumps(b.get('template')):
+        layout.append(f'{path}: a repeat gap around items that can hide')
+    # A column that stretches, beside a flex child in a row, gets an unbounded width and fails to draw.
+    if b.get('type') == 'row':
+        for i, c in enumerate(kids):
+            inner = unwrap(c)
+            if not c.get('flex') and inner.get('type') == 'column' and inner.get('align') == 'stretch':
+                layout.append(f'{path}.children[{i}]: a stretching column in a row')
+walk(json.loads(committed), 'card', check_layout)
+if layout:
+    raise SystemExit('Card layout:\n  ' + '\n  '.join(layout))
+
 # Features Kiosk Satellite 2026.12.10 added must not reach a kiosk that is older: minAppVersion has to say so.
 from card_template import NEWER_FEATURES
 def release(v):

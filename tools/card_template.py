@@ -32,194 +32,237 @@ def link(command, arg=None):
     return {"action": "navigate", "navigation_path": "=" + path}
 
 
-def button(label, icon, tap, color="skin.text", visible=None, filled=False):
-    """An outlined button; filled for a second-tap confirmation."""
-    c = color[1:] if color.startswith("=") else color
-    b = {"type": "box", "radius": 18, "padding": [7, 14], "tap": tap,
-         "child": {"type": "row", "gap": 6, "children": [
-             {"type": "icon", "icon": icon, "size": 18, "color": "#ffffff" if filled else color},
-             text(label, size=13, weight="medium", color="#ffffff" if filled else color)]}}
-    if filled:
-        b["fill"] = color
-    else:
-        b["border"] = "=alpha(" + c + ", 0.3)"
+def _stack(kind, children, gap, **kw):
+    """A row or column without gaps around hidden children. The card's column and row put their `gap` even
+    around a hidden child, so each child after the first carries its gap as a margin instead, and only when
+    something before it can show."""
+    out, earlier = [], []
+    for i, c in enumerate(children):
+        vis = c.get("visible")
+        if i == 0 or gap == 0:
+            out.append(c)
+        else:
+            before = None if any(v is None for v in earlier) else " || ".join("(" + v[1:] + ")" for v in earlier)
+            m = f"[{gap}, 0, 0, 0]" if kind == "column" else f"[0, 0, 0, {gap}]"
+            inner = dict(c)
+            inner.pop("visible", None)
+            flex = inner.pop("flex", None)
+            w = {"type": "box", "margin": json.loads(m) if before is None else "=" + before + " ? " + m + " : 0",
+                 "child": inner}
+            if vis:
+                w["visible"] = vis
+            if flex:
+                w["flex"] = flex
+            out.append(w)
+        earlier.append(vis)
+    return {"type": kind, "children": out, **kw}
+
+
+def vstack(children, gap, align="stretch", **kw):
+    """Stretch only where the column has a bounded width: as the card's body or a flex child of a row. A column
+    beside a flex child in a row gets an unbounded width, and stretching there fails, so it aligns instead."""
+    return _stack("column", children, gap, align=align, **kw)
+
+
+def hstack(children, gap, **kw):
+    return _stack("row", children, gap, **kw)
+
+
+def listed(block, gap):
+    """A repeat's item: its gap as a top margin, so items hidden past the limit leave no room."""
+    return {**block, "margin": f"=index > 0 ? [{gap}, 0, 0, 0] : 0"}
+
+
+def button(label, icon, tap, color=None, visible=None):
+    """A filled button, as the built-in cards' controls: the skin's box, or the item's color softly."""
+    fg = color or "skin.text"
+    b = {"type": "box", "radius": 12, "padding": [8, 14], "tap": tap,
+         "fill": "=alpha(" + color[1:] + ", 0.2)" if color else "skin.box",
+         "child": hstack([
+             {"type": "icon", "icon": icon, "size": 18, "color": fg},
+             text(label, size="=size.state", weight="semibold", color=fg)], 6)}
     if visible:
         b["visible"] = visible
     return b
 
 
-def ring(item, size, icon_size):
-    """The progress ring with the item's icon in it."""
+def disc(item, scale=1.0):
+    """An item's icon on a disc the size of the built-in tiles', tinted with its color as a lit tile's is."""
+    size = "=size.disc" if scale == 1 else f"=size.disc * {scale}"
     color = "=" + item + ".color ?? skin.primary"
-    return {"type": "stack", "width": size, "height": size, "children": [
-        {"type": "arc", "size": size, "width": 4, "start": -90, "sweep": 360, "value": "=" + item + ".ring",
-         "color": color, "track": "=alpha(" + item + ".color ?? skin.primary, 0.18)", "animate": 600},
-        {"type": "box", "width": size, "height": size, "align": "center",
-         "child": {"type": "icon", "icon": "=" + item + ".icon", "size": icon_size, "color": color}}]}
+    return {"type": "box", "width": size, "height": size, "radius": f"=size.disc * {scale / 2}", "align": "center",
+            "fill": "=alpha(" + item + ".color ?? skin.primary, 0.2)",
+            "child": {"type": "icon", "icon": "=" + item + ".icon", "size": f"=size.disc * {0.6 * scale}", "color": color}}
 
 
-def disc(item, size, icon_size):
-    """A problem's icon on a tinted disc."""
-    return {"type": "box", "width": size, "height": size, "radius": size / 2, "align": "center",
-            "fill": "=alpha(" + item + ".color, 0.18)",
-            "child": {"type": "icon", "icon": "=" + item + ".icon", "size": icon_size, "color": "=" + item + ".color"}}
+def name(value):
+    return text(value, size="=size.name", weight="semibold", max_lines=1)
 
 
-def section(title, items, open_all, color):
-    return {"type": "row", "fill": True, "gap": 8, "tap": link("toggle", "'" + open_all + "'"), "children": [
-        text(title, size="=size.state", weight="semibold", color="skin.muted"),
-        {"type": "box", "radius": 9, "padding": [1, 7], "fill": "=alpha(" + color + ", 0.16)",
-         "child": text("=len(" + items + ")", size=11.5, weight="semibold", color="=" + color)},
-        {"type": "spacer"}]}
+def second(value, **kw):
+    return text(value, size="=size.state", color="skin.muted", max_lines=1, **kw)
+
+
+def event_status(e):
+    """Running · Drying · Eco 50, as a tile's state line."""
+    return "=" + e + ".label + (len(" + e + ".sub ?? '') > 0 ? ' · ' + " + e + ".sub : '')"
+
+
+def progress(e):
+    return {"type": "progress", "value": "=" + e + ".ring", "height": 4, "radius": 2, "animate": 600,
+            "color": "=" + e + ".color ?? skin.primary", "track": "=alpha(" + e + ".color ?? skin.primary, 0.18)",
+            "visible": "=" + e + ".state != 'finished' && " + e + ".ring > 0"}
+
+
+def time_left(e, scale="1.1"):
+    return vstack([
+        text("=" + e + ".left_text", size="=size.name * " + scale, weight="semibold"),
+        text("=" + e + ".ready_text ?? ''", size="=size.state", color="skin.muted",
+             visible="=" + e + ".ready_text != null")], 1, align="end", visible="=" + e + ".left_text != null")
+
+
+def section(title, items, open_all):
+    return {"type": "box", "tap": link("toggle", "'" + open_all + "'"),
+            "child": text("='" + title + " · ' + len(" + items + ")", size="=size.state", weight="semibold",
+                          color="skin.muted")}
 
 
 def more(items, open_all):
-    return {"type": "box", "radius": 12, "padding": [8, 12], "fill": "=alpha(skin.muted, 0.10)",
-            "visible": "=len(" + items + ") > " + MAX, "tap": link("toggle", "'" + open_all + "'"),
-            "child": {"type": "row", "gap": 8, "children": [
-                text("='+' + (len(" + items + ") - " + MAX + ") + ' more'", size="=size.state", weight="medium", flex=1),
-                {"type": "icon", "icon": "mdi:chevron-right", "size": 20, "color": "skin.muted"}]}}
+    return {"type": "box", "visible": "=len(" + items + ") > " + MAX, "tap": link("toggle", "'" + open_all + "'"),
+            "child": hstack([
+                second("='+' + (len(" + items + ") - " + MAX + ") + ' more'", flex=1),
+                {"type": "icon", "icon": "mdi:chevron-right", "size": 20, "color": "skin.muted"}], 8)}
 
 
 def event_row(e):
-    """An activity in the sections: ring, name, badge, time left."""
-    return {
-        "type": "box", "fill": "skin.box", "radius": "=size.radius", "padding": 10,
-        "visible": "=index < " + MAX, "tap": link("toggle", e + ".key"),
-        "child": {"type": "row", "gap": 12, "children": [
-            ring(e, 42, 21),
-            {"type": "column", "flex": 1, "align": "start", "gap": 3, "children": [
-                text("=" + e + ".name", size="=size.name", weight="medium", max_lines=1),
-                {"type": "row", "gap": 8, "children": [
-                    {"type": "box", "radius": 8, "padding": [1, 8], "fill": "=alpha(" + e + ".color ?? skin.primary, 0.16)",
-                     "child": text("=" + e + ".label", size=12, weight="semibold", color="=" + e + ".color ?? skin.primary")},
-                    text("=" + e + ".sub", size="=size.state", color="skin.muted", max_lines=1, flex=1)]}]},
-            {"type": "column", "align": "end", "gap": 1, "visible": "=" + e + ".left_text != null", "children": [
-                text("=" + e + ".left_text", size="=size.name * 1.15", weight="semibold"),
-                text("=" + e + ".ready_text ?? ''", size=12, color="skin.muted")]},
-            button("Done", "mdi:check", link("dismiss", e + ".key"), color="=" + e + ".color", visible="=" + e + ".dismiss")]}}
+    """An activity, laid out as a tile: disc, name, state line with a progress bar, then the time left."""
+    return listed({
+        "type": "box", "visible": "=index < " + MAX, "tap": link("toggle", e + ".key"),
+        "child": hstack([
+            disc(e),
+            vstack([name("=" + e + ".name"), second(event_status(e)), progress(e)], 4, flex=1),
+            time_left(e),
+            button("Done", "mdi:check", link("dismiss", e + ".key"), color="=" + e + ".color",
+                   visible="=" + e + ".dismiss == true")], 12)}, 14)
 
 
 def problem_row(p):
-    return {
-        "type": "box", "radius": "=size.radius", "padding": 10, "fill": "=alpha(" + p + ".color, 0.10)",
-        "visible": "=index < " + MAX, "tap": link("toggle", p + ".key"),
-        "child": {"type": "row", "gap": 12, "children": [
-            disc(p, 40, 22),
-            {"type": "column", "flex": 1, "align": "start", "gap": 2, "children": [
-                text("=" + p + ".name", size="=size.name", weight="medium", max_lines=1),
-                text("=" + p + ".meta", size="=size.state", color="skin.muted", max_lines=1)]},
-            {"type": "icon", "icon": "mdi:chevron-right", "size": 22, "color": "skin.muted"}]}}
+    return listed({
+        "type": "box", "visible": "=index < " + MAX, "tap": link("toggle", p + ".key"),
+        "child": hstack([
+            disc(p),
+            vstack([name("=" + p + ".name"), second("=" + p + ".meta")], 2, flex=1),
+            {"type": "icon", "icon": "mdi:chevron-right", "size": 22, "color": "skin.muted"}], 12)}, 14)
 
 
 def compact_row(item, kind):
     """One line per item in a full list."""
-    lead = ring(item, 32, 16) if kind == "event" else disc(item, 32, 17)
     right = item + ".left_text ?? " + item + ".label" if kind == "event" else item + ".ago"
-    return {"type": "box", "radius": 10, "padding": [6, 8], "visible": "=index < 12", "tap": link("toggle", item + ".key"),
-            "fill": "skin.box" if kind == "event" else "=alpha(" + item + ".color, 0.08)",
-            "child": {"type": "row", "gap": 10, "children": [
-                lead, text("=" + item + ".name", size="=size.state", weight="medium", max_lines=1, flex=1),
-                text("=" + right, size=12.5, color="skin.muted", max_lines=1)]}}
+    return listed({
+        "type": "box", "visible": "=index < 12", "tap": link("toggle", item + ".key"),
+        "child": hstack([
+            disc(item, 0.75),
+            text("=" + item + ".name", size="=size.state", weight="semibold", max_lines=1, flex=1),
+            second("=" + right)], 10)}, 10)
 
 
-def back_header(title, count):
-    return {"type": "row", "gap": 10, "children": [
-        {"type": "box", "width": 34, "height": 34, "radius": 17, "align": "center", "fill": "=alpha(skin.muted, 0.14)",
-         "tap": link("back"), "child": {"type": "icon", "icon": "mdi:arrow-left", "size": 20}},
-        text(title, size="=size.name", weight="medium", flex=1, max_lines=1),
-        text(count, size="=size.state", color="skin.muted")]}
+def back_button():
+    return {"type": "box", "width": "=size.disc", "height": "=size.disc", "radius": "=size.disc / 2",
+            "align": "center", "fill": "skin.box", "tap": link("back"),
+            "child": {"type": "icon", "icon": "mdi:arrow-left", "size": "=size.disc * 0.5"}}
+
+
+def full_list(title, items, row, kind):
+    return vstack([
+        hstack([back_button(), text(title, size="=size.name", weight="semibold", max_lines=1, flex=1),
+                second("=len(" + items + ")")], 12),
+        {"type": "repeat", "items": "=" + items, "as": "x", "direction": "column", "template": row("x", kind)}],
+        12, visible="=data.live.open == '" + ("@events" if kind == "event" else "@problems") + "'")
 
 
 def details(items, limit):
-    return {"type": "repeat", "items": items, "as": "row", "direction": "column", "gap": 3,
-            "template": {"type": "row", "align": "start", "visible": "=index < " + str(limit), "children": [
-                {"type": "box", "width": 112, "child": text("=row[0]", size="=size.state", color="skin.muted")},
-                text("=row[1]", size="=size.state", max_lines=1, flex=1)]}}
+    return {"type": "repeat", "items": items, "as": "row", "direction": "column",
+            "template": listed({"type": "box", "visible": "=index < " + str(limit), "child": hstack([
+                {"type": "box", "width": 112, "child": second("=row[0]")},
+                text("=row[1]", size="=size.state", max_lines=1, flex=1)], 0)}, 4)}
 
 
 # The sections: running now, all quiet, needs attention.
-LIST_VIEW = {"type": "column", "align": "stretch", "gap": 12, "visible": "=" + READY + " && " + LISTS, "children": [
-    {"type": "column", "align": "stretch", "gap": 8, "visible": "=len(" + EV + ") > 0", "children": [
-        section("Running now", EV, "@events", "skin.primary"),
-        {"type": "repeat", "items": "=" + EV, "as": "e", "direction": "column", "gap": 8, "template": event_row("e")},
-        more(EV, "@events")]},
-    {"type": "row", "gap": 14,
-     "visible": "=len(" + EV + ") == 0 && config.show_live != false && config.show_quiet != false",
-     "children": [
-         {"type": "box", "width": 44, "height": 44, "radius": 22, "align": "center",
-          "fill": "=len(" + PR + ") == 0 ? alpha('" + GREEN + "', 0.16) : alpha(skin.muted, 0.14)",
-          "child": {"type": "icon", "icon": "=len(" + PR + ") == 0 ? 'mdi:check-circle-outline' : 'mdi:sleep'", "size": 24,
-                    "color": "=len(" + PR + ") == 0 ? '" + GREEN + "' : skin.muted"}},
-         {"type": "column", "flex": 1, "align": "start", "gap": 2, "children": [
-             text("=len(" + PR + ") == 0 ? 'All quiet' : 'Nothing running'", size="=size.name", weight="medium"),
-             text("=" + LIVE + ".last_text ?? (len(" + PR + ") == 0 ? 'Nothing is running and nothing needs attention' : 'No appliance or timer is running')",
-                  size="=size.state", color="skin.muted", max_lines=2)]}]},
-    {"type": "column", "align": "stretch", "gap": 8, "visible": "=len(" + PR + ") > 0", "children": [
-        section("Needs attention", PR, "@problems", "'#f44336'"),
-        {"type": "repeat", "items": "=" + PR, "as": "p", "direction": "column", "gap": 8, "template": problem_row("p")},
-        more(PR, "@problems")]},
-]}
+QUIET = hstack([
+    {"type": "box", "width": "=size.disc", "height": "=size.disc", "radius": "=size.disc / 2", "align": "center",
+     "fill": "=len(" + PR + ") == 0 ? alpha('" + GREEN + "', 0.2) : skin.box",
+     "child": {"type": "icon", "icon": "=len(" + PR + ") == 0 ? 'mdi:check-circle-outline' : 'mdi:sleep'",
+               "size": "=size.disc * 0.6", "color": "=len(" + PR + ") == 0 ? '" + GREEN + "' : skin.muted"}},
+    vstack([name("=len(" + PR + ") == 0 ? 'All quiet' : 'Nothing running'"),
+            text("=" + LIVE + ".last_text ?? (len(" + PR + ") == 0 ? 'Nothing is running and nothing needs attention' : 'No appliance or timer is running')",
+                 size="=size.state", color="skin.muted", max_lines=2)], 2, flex=1)], 12,
+    visible="=len(" + EV + ") == 0 && config.show_live != false && config.show_quiet != false")
 
-ALL_EVENTS = {"type": "column", "align": "stretch", "gap": 6, "visible": "=data.live.open == '@events'", "children": [
-    back_header("Running now", "=len(" + EV + ")"),
-    {"type": "repeat", "items": "=" + EV, "as": "e", "direction": "column", "gap": 6, "template": compact_row("e", "event")}]}
+LIST_VIEW = vstack([
+    vstack([section("Running now", EV, "@events"),
+            {"type": "repeat", "items": "=" + EV, "as": "e", "direction": "column", "template": event_row("e")},
+            more(EV, "@events")], 10, visible="=len(" + EV + ") > 0"),
+    QUIET,
+    vstack([section("Needs attention", PR, "@problems"),
+            {"type": "repeat", "items": "=" + PR, "as": "p", "direction": "column", "template": problem_row("p")},
+            more(PR, "@problems")], 10, visible="=len(" + PR + ") > 0"),
+], 18, visible="=" + READY + " && " + LISTS)
 
-ALL_PROBLEMS = {"type": "column", "align": "stretch", "gap": 6, "visible": "=data.live.open == '@problems'", "children": [
-    back_header("Needs attention", "=len(" + PR + ")"),
-    {"type": "repeat", "items": "=" + PR, "as": "p", "direction": "column", "gap": 6, "template": compact_row("p", "problem")}]}
+ALL_EVENTS = full_list("Running now", EV, compact_row, "event")
+ALL_PROBLEMS = full_list("Needs attention", PR, compact_row, "problem")
 
 # One item, in place of the sections.
-DETAIL = {"type": "column", "align": "stretch", "gap": 12, "visible": "=" + D + " != null", "children": [
-    {"type": "row", "gap": 12, "children": [
-        {"type": "box", "width": 34, "height": 34, "radius": 17, "align": "center", "fill": "=alpha(skin.muted, 0.14)",
-         "tap": link("back"), "child": {"type": "icon", "icon": "mdi:arrow-left", "size": 20}},
-        {"type": "box", "visible": "=" + D + ".type == 'event'", "child": ring(D, 46, 23)},
-        {"type": "box", "visible": "=" + D + ".type == 'problem'", "child": disc(D, 44, 24)},
-        {"type": "column", "flex": 1, "align": "start", "gap": 2, "children": [
-            text("=" + D + ".name", size="=size.name", weight="medium", max_lines=1),
-            text("=" + D + ".type == 'event' ? " + D + ".label + (len(" + D + ".sub ?? '') > 0 ? ' · ' + " + D + ".sub : '') : " + D + ".meta",
-                 size="=size.state", color="skin.muted", max_lines=1)]},
-        {"type": "column", "align": "end", "gap": 1, "visible": "=" + D + ".left_text != null", "children": [
-            text("=" + D + ".left_text", size="=size.name * 1.3", weight="semibold"),
-            text("=" + D + ".ready_text ?? ''", size=12, color="skin.muted")]}]},
-    {"type": "row", "gap": 12, "visible": "=" + D + ".battery != null", "children": [
-        {"type": "box", "radius": 12, "padding": [8, 14], "fill": "=alpha(" + D + ".color, 0.18)",
-         "child": {"type": "column", "align": "start", "children": [
-             text("Batteries", size=11.5, color="skin.muted"),
-             text("=" + D + ".battery", size="=size.name * 1.35", weight="bold", color="=" + D + ".color")]}},
-        {"type": "column", "flex": 1, "align": "start", "gap": 2, "children": [
-            text("=" + D + ".level != null ? 'Battery at ' + " + D + ".level : 'Battery low'", size="=size.state", weight="medium"),
-            text("Buy these before it runs out", size="=size.state", color="skin.muted", max_lines=2)]}]},
-    {"type": "row", "gap": 8, "align": "start", "visible": "=" + D + ".note != null", "children": [
-        {"type": "icon", "icon": "mdi:note-text-outline", "size": 18, "color": "skin.muted"},
-        text("=" + D + ".note", size="=size.state", max_lines=3, flex=1)]},
+DETAIL = vstack([
+    hstack([
+        back_button(),
+        disc(D),
+        vstack([name("=" + D + ".name"),
+                second("=" + D + ".type == 'event' ? " + event_status(D)[1:] + " : " + D + ".meta")], 2, flex=1),
+        time_left(D, "1.3")], 12),
+    {"type": "progress", "value": "=" + D + ".ring", "height": 4, "radius": 2, "animate": 600,
+     "color": "=" + D + ".color ?? skin.primary", "track": "=alpha(" + D + ".color ?? skin.primary, 0.18)",
+     "visible": "=" + D + ".type == 'event' && " + D + ".state != 'finished' && " + D + ".ring > 0"},
+    hstack([
+        {"type": "box", "radius": 12, "padding": [8, 14], "fill": "=alpha(" + D + ".color, 0.2)",
+         "child": vstack([
+             second("Batteries"),
+             text("=" + D + ".battery", size="=size.name * 1.35", weight="bold", color="=" + D + ".color")], 0,
+             align="start")},
+        vstack([text("=" + D + ".level != null ? 'Battery at ' + " + D + ".level : 'Battery low'", size="=size.state",
+                     weight="semibold"),
+                second("Buy these before it runs out")], 2, flex=1)], 12,
+        visible="=" + D + ".battery != null"),
+    hstack([{"type": "icon", "icon": "mdi:note-text-outline", "size": 18, "color": "skin.muted"},
+            text("=" + D + ".note", size="=size.state", max_lines=3, flex=1)], 8,
+           align="start", visible="=" + D + ".note != null"),
     details("=" + D + ".details", 6),
-    text("=" + LIVE + ".notice", size="=size.state", color="skin.primary", visible="=" + LIVE + ".notice != null", max_lines=2),
-    {"type": "row", "gap": 8, "children": [
+    text("=" + LIVE + ".notice", size="=size.state", color="skin.primary", max_lines=2,
+         visible="=" + LIVE + ".notice != null"),
+    hstack([
         button("Batteries replaced", "mdi:battery-sync-outline",
                {**link("replace", D + ".key"),
                 "confirmation": {"text": "='Mark the batteries of ' + " + D + ".name + ' as replaced today?'"}},
                color="=" + D + ".color", visible="=" + D + ".replace != null"),
         button("Done", "mdi:check", link("dismiss", D + ".key"), color="=" + D + ".color ?? skin.primary",
                visible="=" + D + ".dismiss == true"),
-        button("Details", "mdi:information-outline", {"action": "more-info", "entity": "=" + D + ".entity"})]}]}
+        button("Details", "mdi:information-outline", {"action": "more-info", "entity": "=" + D + ".entity"})], 8),
+], 14, visible="=" + D + " != null")
 
 CARD = {
     "type": "box", "padding": "=size.inset ?? 12",
-    "child": {"type": "column", "align": "stretch", "gap": 12, "children": [
-        text("=config.title", size="=size.name", weight="medium", visible="=len(config.title ?? '') > 0 && " + LISTS),
-        {"type": "row", "gap": 10, "visible": "=!(" + READY + ")", "children": [
-            {"type": "icon", "icon": "mdi:progress-clock", "size": 22, "color": "skin.muted"},
-            text("=data.live.error ?? 'Looking for what is running…'", size="=size.state", color="skin.muted",
-                 max_lines=3, flex=1)]},
-        text("=data.live.error", size=12, color="#f44336", max_lines=2,
+    "child": vstack([
+        text("=config.title", size="=size.name", weight="semibold",
+             visible="=len(config.title ?? '') > 0 && " + LISTS),
+        hstack([{"type": "icon", "icon": "mdi:progress-clock", "size": 22, "color": "skin.muted"},
+                text("=data.live.error ?? 'Looking for what is running…'", size="=size.state", color="skin.muted",
+                     max_lines=3, flex=1)], 10, visible="=!(" + READY + ")"),
+        text("=data.live.error", size="=size.state", color="#f44336", max_lines=2,
              visible="=" + READY + " && data.live.error != null && " + LISTS),
         LIST_VIEW,
         ALL_EVENTS,
         ALL_PROBLEMS,
         DETAIL,
-    ]},
+    ], 14),
 }
 
 # What Kiosk Satellite releases before 2026.12.10 do not draw. tools/test.py checks that minAppVersion allows them.

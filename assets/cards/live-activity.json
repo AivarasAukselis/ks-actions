@@ -3,1035 +3,1319 @@
  "padding": "=size.inset ?? 12",
  "child": {
   "type": "column",
-  "align": "stretch",
-  "gap": 12,
   "children": [
    {
     "type": "text",
     "text": "=config.title",
     "size": "=size.name",
-    "weight": "medium",
+    "weight": "semibold",
     "visible": "=len(config.title ?? '') > 0 && data.live.open == null"
    },
    {
-    "type": "row",
-    "gap": 10,
-    "visible": "=!(data.live.ready == true)",
-    "children": [
-     {
-      "type": "icon",
-      "icon": "mdi:progress-clock",
-      "size": 22,
-      "color": "skin.muted"
-     },
-     {
-      "type": "text",
-      "text": "=data.live.error ?? 'Looking for what is running…'",
-      "size": "=size.state",
-      "color": "skin.muted",
-      "max_lines": 3,
-      "flex": 1
-     }
-    ]
+    "type": "box",
+    "margin": "=(len(config.title ?? '') > 0 && data.live.open == null) ? [14, 0, 0, 0] : 0",
+    "child": {
+     "type": "row",
+     "children": [
+      {
+       "type": "icon",
+       "icon": "mdi:progress-clock",
+       "size": 22,
+       "color": "skin.muted"
+      },
+      {
+       "type": "box",
+       "margin": [
+        0,
+        0,
+        0,
+        10
+       ],
+       "child": {
+        "type": "text",
+        "text": "=data.live.error ?? 'Looking for what is running…'",
+        "size": "=size.state",
+        "color": "skin.muted",
+        "max_lines": 3
+       },
+       "flex": 1
+      }
+     ]
+    },
+    "visible": "=!(data.live.ready == true)"
    },
    {
-    "type": "text",
-    "text": "=data.live.error",
-    "size": 12,
-    "color": "#f44336",
-    "max_lines": 2,
+    "type": "box",
+    "margin": "=(len(config.title ?? '') > 0 && data.live.open == null) || (!(data.live.ready == true)) ? [14, 0, 0, 0] : 0",
+    "child": {
+     "type": "text",
+     "text": "=data.live.error",
+     "size": "=size.state",
+     "color": "#f44336",
+     "max_lines": 2
+    },
     "visible": "=data.live.ready == true && data.live.error != null && data.live.open == null"
    },
    {
-    "type": "column",
-    "align": "stretch",
-    "gap": 12,
-    "visible": "=data.live.ready == true && data.live.open == null",
-    "children": [
-     {
-      "type": "column",
-      "align": "stretch",
-      "gap": 8,
-      "visible": "=len((config.show_live != false ? (data.live.events ?? []) : [])) > 0",
-      "children": [
-       {
-        "type": "row",
-        "fill": true,
-        "gap": 8,
-        "tap": {
-         "action": "navigate",
-         "navigation_path": "='ks://plugin/live-activity/toggle/' + '@events'"
-        },
-        "children": [
-         {
+    "type": "box",
+    "margin": "=(len(config.title ?? '') > 0 && data.live.open == null) || (!(data.live.ready == true)) || (data.live.ready == true && data.live.error != null && data.live.open == null) ? [14, 0, 0, 0] : 0",
+    "child": {
+     "type": "column",
+     "children": [
+      {
+       "type": "column",
+       "children": [
+        {
+         "type": "box",
+         "tap": {
+          "action": "navigate",
+          "navigation_path": "='ks://plugin/live-activity/toggle/' + '@events'"
+         },
+         "child": {
           "type": "text",
-          "text": "Running now",
+          "text": "='Running now · ' + len((config.show_live != false ? (data.live.events ?? []) : []))",
           "size": "=size.state",
           "weight": "semibold",
           "color": "skin.muted"
-         },
-         {
-          "type": "box",
-          "radius": 9,
-          "padding": [
-           1,
-           7
-          ],
-          "fill": "=alpha(skin.primary, 0.16)",
-          "child": {
-           "type": "text",
-           "text": "=len((config.show_live != false ? (data.live.events ?? []) : []))",
-           "size": 11.5,
-           "weight": "semibold",
-           "color": "=skin.primary"
-          }
-         },
-         {
-          "type": "spacer"
          }
-        ]
-       },
-       {
-        "type": "repeat",
-        "items": "=(config.show_live != false ? (data.live.events ?? []) : [])",
-        "as": "e",
-        "direction": "column",
-        "gap": 8,
-        "template": {
+        },
+        {
          "type": "box",
-         "fill": "skin.box",
-         "radius": "=size.radius",
-         "padding": 10,
-         "visible": "=index < (config.max_items ?? 3)",
-         "tap": {
-          "action": "navigate",
-          "navigation_path": "='ks://plugin/live-activity/toggle/' + e.key"
-         },
+         "margin": [
+          10,
+          0,
+          0,
+          0
+         ],
          "child": {
-          "type": "row",
-          "gap": 12,
-          "children": [
-           {
-            "type": "stack",
-            "width": 42,
-            "height": 42,
+          "type": "repeat",
+          "items": "=(config.show_live != false ? (data.live.events ?? []) : [])",
+          "as": "e",
+          "direction": "column",
+          "template": {
+           "type": "box",
+           "visible": "=index < (config.max_items ?? 3)",
+           "tap": {
+            "action": "navigate",
+            "navigation_path": "='ks://plugin/live-activity/toggle/' + e.key"
+           },
+           "child": {
+            "type": "row",
             "children": [
              {
-              "type": "arc",
-              "size": 42,
-              "width": 4,
-              "start": -90,
-              "sweep": 360,
-              "value": "=e.ring",
-              "color": "=e.color ?? skin.primary",
-              "track": "=alpha(e.color ?? skin.primary, 0.18)",
-              "animate": 600
-             },
-             {
               "type": "box",
-              "width": 42,
-              "height": 42,
+              "width": "=size.disc",
+              "height": "=size.disc",
+              "radius": "=size.disc * 0.5",
               "align": "center",
+              "fill": "=alpha(e.color ?? skin.primary, 0.2)",
               "child": {
                "type": "icon",
                "icon": "=e.icon",
-               "size": 21,
+               "size": "=size.disc * 0.6",
                "color": "=e.color ?? skin.primary"
               }
-             }
-            ]
-           },
-           {
-            "type": "column",
-            "flex": 1,
-            "align": "start",
-            "gap": 3,
-            "children": [
-             {
-              "type": "text",
-              "text": "=e.name",
-              "size": "=size.name",
-              "weight": "medium",
-              "max_lines": 1
              },
              {
-              "type": "row",
-              "gap": 8,
-              "children": [
-               {
-                "type": "box",
-                "radius": 8,
-                "padding": [
-                 1,
-                 8
-                ],
-                "fill": "=alpha(e.color ?? skin.primary, 0.16)",
-                "child": {
+              "type": "box",
+              "margin": [
+               0,
+               0,
+               0,
+               12
+              ],
+              "child": {
+               "type": "column",
+               "children": [
+                {
                  "type": "text",
-                 "text": "=e.label",
-                 "size": 12,
+                 "text": "=e.name",
+                 "size": "=size.name",
                  "weight": "semibold",
-                 "color": "=e.color ?? skin.primary"
+                 "max_lines": 1
+                },
+                {
+                 "type": "box",
+                 "margin": [
+                  4,
+                  0,
+                  0,
+                  0
+                 ],
+                 "child": {
+                  "type": "text",
+                  "text": "=e.label + (len(e.sub ?? '') > 0 ? ' · ' + e.sub : '')",
+                  "size": "=size.state",
+                  "color": "skin.muted",
+                  "max_lines": 1
+                 }
+                },
+                {
+                 "type": "box",
+                 "margin": [
+                  4,
+                  0,
+                  0,
+                  0
+                 ],
+                 "child": {
+                  "type": "progress",
+                  "value": "=e.ring",
+                  "height": 4,
+                  "radius": 2,
+                  "animate": 600,
+                  "color": "=e.color ?? skin.primary",
+                  "track": "=alpha(e.color ?? skin.primary, 0.18)"
+                 },
+                 "visible": "=e.state != 'finished' && e.ring > 0"
                 }
+               ],
+               "align": "stretch"
+              },
+              "flex": 1
+             },
+             {
+              "type": "box",
+              "margin": [
+               0,
+               0,
+               0,
+               12
+              ],
+              "child": {
+               "type": "column",
+               "children": [
+                {
+                 "type": "text",
+                 "text": "=e.left_text",
+                 "size": "=size.name * 1.1",
+                 "weight": "semibold"
+                },
+                {
+                 "type": "box",
+                 "margin": [
+                  1,
+                  0,
+                  0,
+                  0
+                 ],
+                 "child": {
+                  "type": "text",
+                  "text": "=e.ready_text ?? ''",
+                  "size": "=size.state",
+                  "color": "skin.muted"
+                 },
+                 "visible": "=e.ready_text != null"
+                }
+               ],
+               "align": "end"
+              },
+              "visible": "=e.left_text != null"
+             },
+             {
+              "type": "box",
+              "margin": [
+               0,
+               0,
+               0,
+               12
+              ],
+              "child": {
+               "type": "box",
+               "radius": 12,
+               "padding": [
+                8,
+                14
+               ],
+               "tap": {
+                "action": "navigate",
+                "navigation_path": "='ks://plugin/live-activity/dismiss/' + e.key"
                },
-               {
-                "type": "text",
-                "text": "=e.sub",
-                "size": "=size.state",
-                "color": "skin.muted",
-                "max_lines": 1,
-                "flex": 1
+               "fill": "=alpha(e.color, 0.2)",
+               "child": {
+                "type": "row",
+                "children": [
+                 {
+                  "type": "icon",
+                  "icon": "mdi:check",
+                  "size": 18,
+                  "color": "=e.color"
+                 },
+                 {
+                  "type": "box",
+                  "margin": [
+                   0,
+                   0,
+                   0,
+                   6
+                  ],
+                  "child": {
+                   "type": "text",
+                   "text": "Done",
+                   "size": "=size.state",
+                   "weight": "semibold",
+                   "color": "=e.color"
+                  }
+                 }
+                ]
                }
-              ]
+              },
+              "visible": "=e.dismiss == true"
              }
             ]
            },
-           {
-            "type": "column",
-            "align": "end",
-            "gap": 1,
-            "visible": "=e.left_text != null",
-            "children": [
-             {
-              "type": "text",
-              "text": "=e.left_text",
-              "size": "=size.name * 1.15",
-              "weight": "semibold"
-             },
-             {
-              "type": "text",
-              "text": "=e.ready_text ?? ''",
-              "size": 12,
+           "margin": "=index > 0 ? [14, 0, 0, 0] : 0"
+          }
+         }
+        },
+        {
+         "type": "box",
+         "margin": [
+          10,
+          0,
+          0,
+          0
+         ],
+         "child": {
+          "type": "box",
+          "tap": {
+           "action": "navigate",
+           "navigation_path": "='ks://plugin/live-activity/toggle/' + '@events'"
+          },
+          "child": {
+           "type": "row",
+           "children": [
+            {
+             "type": "text",
+             "text": "='+' + (len((config.show_live != false ? (data.live.events ?? []) : [])) - (config.max_items ?? 3)) + ' more'",
+             "size": "=size.state",
+             "color": "skin.muted",
+             "max_lines": 1,
+             "flex": 1
+            },
+            {
+             "type": "box",
+             "margin": [
+              0,
+              0,
+              0,
+              8
+             ],
+             "child": {
+              "type": "icon",
+              "icon": "mdi:chevron-right",
+              "size": 20,
               "color": "skin.muted"
              }
-            ]
-           },
-           {
-            "type": "box",
-            "radius": 18,
-            "padding": [
-             7,
-             14
-            ],
-            "tap": {
-             "action": "navigate",
-             "navigation_path": "='ks://plugin/live-activity/dismiss/' + e.key"
-            },
-            "child": {
-             "type": "row",
-             "gap": 6,
-             "children": [
-              {
-               "type": "icon",
-               "icon": "mdi:check",
-               "size": 18,
-               "color": "=e.color"
-              },
-              {
-               "type": "text",
-               "text": "Done",
-               "size": 13,
-               "weight": "medium",
-               "color": "=e.color"
-              }
-             ]
-            },
-            "border": "=alpha(e.color, 0.3)",
-            "visible": "=e.dismiss"
-           }
-          ]
-         }
-        }
-       },
-       {
-        "type": "box",
-        "radius": 12,
-        "padding": [
-         8,
-         12
-        ],
-        "fill": "=alpha(skin.muted, 0.10)",
-        "visible": "=len((config.show_live != false ? (data.live.events ?? []) : [])) > (config.max_items ?? 3)",
-        "tap": {
-         "action": "navigate",
-         "navigation_path": "='ks://plugin/live-activity/toggle/' + '@events'"
-        },
-        "child": {
-         "type": "row",
-         "gap": 8,
-         "children": [
-          {
-           "type": "text",
-           "text": "='+' + (len((config.show_live != false ? (data.live.events ?? []) : [])) - (config.max_items ?? 3)) + ' more'",
-           "size": "=size.state",
-           "weight": "medium",
-           "flex": 1
-          },
-          {
-           "type": "icon",
-           "icon": "mdi:chevron-right",
-           "size": 20,
-           "color": "skin.muted"
+            }
+           ]
           }
-         ]
-        }
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "gap": 14,
-      "visible": "=len((config.show_live != false ? (data.live.events ?? []) : [])) == 0 && config.show_live != false && config.show_quiet != false",
-      "children": [
-       {
-        "type": "box",
-        "width": 44,
-        "height": 44,
-        "radius": 22,
-        "align": "center",
-        "fill": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) == 0 ? alpha('#4caf50', 0.16) : alpha(skin.muted, 0.14)",
-        "child": {
-         "type": "icon",
-         "icon": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) == 0 ? 'mdi:check-circle-outline' : 'mdi:sleep'",
-         "size": 24,
-         "color": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) == 0 ? '#4caf50' : skin.muted"
-        }
-       },
-       {
-        "type": "column",
-        "flex": 1,
-        "align": "start",
-        "gap": 2,
-        "children": [
-         {
-          "type": "text",
-          "text": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) == 0 ? 'All quiet' : 'Nothing running'",
-          "size": "=size.name",
-          "weight": "medium"
          },
-         {
-          "type": "text",
-          "text": "=data.live.last_text ?? (len((config.show_problems != false ? (data.live.problems ?? []) : [])) == 0 ? 'Nothing is running and nothing needs attention' : 'No appliance or timer is running')",
-          "size": "=size.state",
-          "color": "skin.muted",
-          "max_lines": 2
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "column",
-      "align": "stretch",
-      "gap": 8,
-      "visible": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) > 0",
-      "children": [
-       {
+         "visible": "=len((config.show_live != false ? (data.live.events ?? []) : [])) > (config.max_items ?? 3)"
+        }
+       ],
+       "align": "stretch",
+       "visible": "=len((config.show_live != false ? (data.live.events ?? []) : [])) > 0"
+      },
+      {
+       "type": "box",
+       "margin": "=(len((config.show_live != false ? (data.live.events ?? []) : [])) > 0) ? [18, 0, 0, 0] : 0",
+       "child": {
         "type": "row",
-        "fill": true,
-        "gap": 8,
-        "tap": {
-         "action": "navigate",
-         "navigation_path": "='ks://plugin/live-activity/toggle/' + '@problems'"
-        },
         "children": [
          {
-          "type": "text",
-          "text": "Needs attention",
-          "size": "=size.state",
-          "weight": "semibold",
-          "color": "skin.muted"
+          "type": "box",
+          "width": "=size.disc",
+          "height": "=size.disc",
+          "radius": "=size.disc / 2",
+          "align": "center",
+          "fill": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) == 0 ? alpha('#4caf50', 0.2) : skin.box",
+          "child": {
+           "type": "icon",
+           "icon": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) == 0 ? 'mdi:check-circle-outline' : 'mdi:sleep'",
+           "size": "=size.disc * 0.6",
+           "color": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) == 0 ? '#4caf50' : skin.muted"
+          }
          },
          {
           "type": "box",
-          "radius": 9,
-          "padding": [
-           1,
-           7
+          "margin": [
+           0,
+           0,
+           0,
+           12
           ],
-          "fill": "=alpha('#f44336', 0.16)",
           "child": {
-           "type": "text",
-           "text": "=len((config.show_problems != false ? (data.live.problems ?? []) : []))",
-           "size": 11.5,
-           "weight": "semibold",
-           "color": "='#f44336'"
-          }
-         },
-         {
-          "type": "spacer"
+           "type": "column",
+           "children": [
+            {
+             "type": "text",
+             "text": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) == 0 ? 'All quiet' : 'Nothing running'",
+             "size": "=size.name",
+             "weight": "semibold",
+             "max_lines": 1
+            },
+            {
+             "type": "box",
+             "margin": [
+              2,
+              0,
+              0,
+              0
+             ],
+             "child": {
+              "type": "text",
+              "text": "=data.live.last_text ?? (len((config.show_problems != false ? (data.live.problems ?? []) : [])) == 0 ? 'Nothing is running and nothing needs attention' : 'No appliance or timer is running')",
+              "size": "=size.state",
+              "color": "skin.muted",
+              "max_lines": 2
+             }
+            }
+           ],
+           "align": "stretch"
+          },
+          "flex": 1
          }
         ]
        },
-       {
-        "type": "repeat",
-        "items": "=(config.show_problems != false ? (data.live.problems ?? []) : [])",
-        "as": "p",
-        "direction": "column",
-        "gap": 8,
-        "template": {
-         "type": "box",
-         "radius": "=size.radius",
-         "padding": 10,
-         "fill": "=alpha(p.color, 0.10)",
-         "visible": "=index < (config.max_items ?? 3)",
-         "tap": {
-          "action": "navigate",
-          "navigation_path": "='ks://plugin/live-activity/toggle/' + p.key"
+       "visible": "=len((config.show_live != false ? (data.live.events ?? []) : [])) == 0 && config.show_live != false && config.show_quiet != false"
+      },
+      {
+       "type": "box",
+       "margin": "=(len((config.show_live != false ? (data.live.events ?? []) : [])) > 0) || (len((config.show_live != false ? (data.live.events ?? []) : [])) == 0 && config.show_live != false && config.show_quiet != false) ? [18, 0, 0, 0] : 0",
+       "child": {
+        "type": "column",
+        "children": [
+         {
+          "type": "box",
+          "tap": {
+           "action": "navigate",
+           "navigation_path": "='ks://plugin/live-activity/toggle/' + '@problems'"
+          },
+          "child": {
+           "type": "text",
+           "text": "='Needs attention · ' + len((config.show_problems != false ? (data.live.problems ?? []) : []))",
+           "size": "=size.state",
+           "weight": "semibold",
+           "color": "skin.muted"
+          }
          },
-         "child": {
-          "type": "row",
-          "gap": 12,
-          "children": [
-           {
+         {
+          "type": "box",
+          "margin": [
+           10,
+           0,
+           0,
+           0
+          ],
+          "child": {
+           "type": "repeat",
+           "items": "=(config.show_problems != false ? (data.live.problems ?? []) : [])",
+           "as": "p",
+           "direction": "column",
+           "template": {
             "type": "box",
-            "width": 40,
-            "height": 40,
-            "radius": 20.0,
-            "align": "center",
-            "fill": "=alpha(p.color, 0.18)",
+            "visible": "=index < (config.max_items ?? 3)",
+            "tap": {
+             "action": "navigate",
+             "navigation_path": "='ks://plugin/live-activity/toggle/' + p.key"
+            },
             "child": {
-             "type": "icon",
-             "icon": "=p.icon",
-             "size": 22,
-             "color": "=p.color"
-            }
+             "type": "row",
+             "children": [
+              {
+               "type": "box",
+               "width": "=size.disc",
+               "height": "=size.disc",
+               "radius": "=size.disc * 0.5",
+               "align": "center",
+               "fill": "=alpha(p.color ?? skin.primary, 0.2)",
+               "child": {
+                "type": "icon",
+                "icon": "=p.icon",
+                "size": "=size.disc * 0.6",
+                "color": "=p.color ?? skin.primary"
+               }
+              },
+              {
+               "type": "box",
+               "margin": [
+                0,
+                0,
+                0,
+                12
+               ],
+               "child": {
+                "type": "column",
+                "children": [
+                 {
+                  "type": "text",
+                  "text": "=p.name",
+                  "size": "=size.name",
+                  "weight": "semibold",
+                  "max_lines": 1
+                 },
+                 {
+                  "type": "box",
+                  "margin": [
+                   2,
+                   0,
+                   0,
+                   0
+                  ],
+                  "child": {
+                   "type": "text",
+                   "text": "=p.meta",
+                   "size": "=size.state",
+                   "color": "skin.muted",
+                   "max_lines": 1
+                  }
+                 }
+                ],
+                "align": "stretch"
+               },
+               "flex": 1
+              },
+              {
+               "type": "box",
+               "margin": [
+                0,
+                0,
+                0,
+                12
+               ],
+               "child": {
+                "type": "icon",
+                "icon": "mdi:chevron-right",
+                "size": 22,
+                "color": "skin.muted"
+               }
+              }
+             ]
+            },
+            "margin": "=index > 0 ? [14, 0, 0, 0] : 0"
+           }
+          }
+         },
+         {
+          "type": "box",
+          "margin": [
+           10,
+           0,
+           0,
+           0
+          ],
+          "child": {
+           "type": "box",
+           "tap": {
+            "action": "navigate",
+            "navigation_path": "='ks://plugin/live-activity/toggle/' + '@problems'"
            },
-           {
-            "type": "column",
-            "flex": 1,
-            "align": "start",
-            "gap": 2,
+           "child": {
+            "type": "row",
             "children": [
              {
               "type": "text",
-              "text": "=p.name",
-              "size": "=size.name",
-              "weight": "medium",
-              "max_lines": 1
+              "text": "='+' + (len((config.show_problems != false ? (data.live.problems ?? []) : [])) - (config.max_items ?? 3)) + ' more'",
+              "size": "=size.state",
+              "color": "skin.muted",
+              "max_lines": 1,
+              "flex": 1
              },
              {
+              "type": "box",
+              "margin": [
+               0,
+               0,
+               0,
+               8
+              ],
+              "child": {
+               "type": "icon",
+               "icon": "mdi:chevron-right",
+               "size": 20,
+               "color": "skin.muted"
+              }
+             }
+            ]
+           }
+          },
+          "visible": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) > (config.max_items ?? 3)"
+         }
+        ],
+        "align": "stretch"
+       },
+       "visible": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) > 0"
+      }
+     ],
+     "align": "stretch"
+    },
+    "visible": "=data.live.ready == true && data.live.open == null"
+   },
+   {
+    "type": "box",
+    "margin": "=(len(config.title ?? '') > 0 && data.live.open == null) || (!(data.live.ready == true)) || (data.live.ready == true && data.live.error != null && data.live.open == null) || (data.live.ready == true && data.live.open == null) ? [14, 0, 0, 0] : 0",
+    "child": {
+     "type": "column",
+     "children": [
+      {
+       "type": "row",
+       "children": [
+        {
+         "type": "box",
+         "width": "=size.disc",
+         "height": "=size.disc",
+         "radius": "=size.disc / 2",
+         "align": "center",
+         "fill": "skin.box",
+         "tap": {
+          "action": "navigate",
+          "navigation_path": "='ks://plugin/live-activity/back'"
+         },
+         "child": {
+          "type": "icon",
+          "icon": "mdi:arrow-left",
+          "size": "=size.disc * 0.5"
+         }
+        },
+        {
+         "type": "box",
+         "margin": [
+          0,
+          0,
+          0,
+          12
+         ],
+         "child": {
+          "type": "text",
+          "text": "Running now",
+          "size": "=size.name",
+          "weight": "semibold",
+          "max_lines": 1
+         },
+         "flex": 1
+        },
+        {
+         "type": "box",
+         "margin": [
+          0,
+          0,
+          0,
+          12
+         ],
+         "child": {
+          "type": "text",
+          "text": "=len((config.show_live != false ? (data.live.events ?? []) : []))",
+          "size": "=size.state",
+          "color": "skin.muted",
+          "max_lines": 1
+         }
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "margin": [
+        12,
+        0,
+        0,
+        0
+       ],
+       "child": {
+        "type": "repeat",
+        "items": "=(config.show_live != false ? (data.live.events ?? []) : [])",
+        "as": "x",
+        "direction": "column",
+        "template": {
+         "type": "box",
+         "visible": "=index < 12",
+         "tap": {
+          "action": "navigate",
+          "navigation_path": "='ks://plugin/live-activity/toggle/' + x.key"
+         },
+         "child": {
+          "type": "row",
+          "children": [
+           {
+            "type": "box",
+            "width": "=size.disc * 0.75",
+            "height": "=size.disc * 0.75",
+            "radius": "=size.disc * 0.375",
+            "align": "center",
+            "fill": "=alpha(x.color ?? skin.primary, 0.2)",
+            "child": {
+             "type": "icon",
+             "icon": "=x.icon",
+             "size": "=size.disc * 0.44999999999999996",
+             "color": "=x.color ?? skin.primary"
+            }
+           },
+           {
+            "type": "box",
+            "margin": [
+             0,
+             0,
+             0,
+             10
+            ],
+            "child": {
+             "type": "text",
+             "text": "=x.name",
+             "size": "=size.state",
+             "weight": "semibold",
+             "max_lines": 1
+            },
+            "flex": 1
+           },
+           {
+            "type": "box",
+            "margin": [
+             0,
+             0,
+             0,
+             10
+            ],
+            "child": {
+             "type": "text",
+             "text": "=x.left_text ?? x.label",
+             "size": "=size.state",
+             "color": "skin.muted",
+             "max_lines": 1
+            }
+           }
+          ]
+         },
+         "margin": "=index > 0 ? [10, 0, 0, 0] : 0"
+        }
+       }
+      }
+     ],
+     "align": "stretch"
+    },
+    "visible": "=data.live.open == '@events'"
+   },
+   {
+    "type": "box",
+    "margin": "=(len(config.title ?? '') > 0 && data.live.open == null) || (!(data.live.ready == true)) || (data.live.ready == true && data.live.error != null && data.live.open == null) || (data.live.ready == true && data.live.open == null) || (data.live.open == '@events') ? [14, 0, 0, 0] : 0",
+    "child": {
+     "type": "column",
+     "children": [
+      {
+       "type": "row",
+       "children": [
+        {
+         "type": "box",
+         "width": "=size.disc",
+         "height": "=size.disc",
+         "radius": "=size.disc / 2",
+         "align": "center",
+         "fill": "skin.box",
+         "tap": {
+          "action": "navigate",
+          "navigation_path": "='ks://plugin/live-activity/back'"
+         },
+         "child": {
+          "type": "icon",
+          "icon": "mdi:arrow-left",
+          "size": "=size.disc * 0.5"
+         }
+        },
+        {
+         "type": "box",
+         "margin": [
+          0,
+          0,
+          0,
+          12
+         ],
+         "child": {
+          "type": "text",
+          "text": "Needs attention",
+          "size": "=size.name",
+          "weight": "semibold",
+          "max_lines": 1
+         },
+         "flex": 1
+        },
+        {
+         "type": "box",
+         "margin": [
+          0,
+          0,
+          0,
+          12
+         ],
+         "child": {
+          "type": "text",
+          "text": "=len((config.show_problems != false ? (data.live.problems ?? []) : []))",
+          "size": "=size.state",
+          "color": "skin.muted",
+          "max_lines": 1
+         }
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "margin": [
+        12,
+        0,
+        0,
+        0
+       ],
+       "child": {
+        "type": "repeat",
+        "items": "=(config.show_problems != false ? (data.live.problems ?? []) : [])",
+        "as": "x",
+        "direction": "column",
+        "template": {
+         "type": "box",
+         "visible": "=index < 12",
+         "tap": {
+          "action": "navigate",
+          "navigation_path": "='ks://plugin/live-activity/toggle/' + x.key"
+         },
+         "child": {
+          "type": "row",
+          "children": [
+           {
+            "type": "box",
+            "width": "=size.disc * 0.75",
+            "height": "=size.disc * 0.75",
+            "radius": "=size.disc * 0.375",
+            "align": "center",
+            "fill": "=alpha(x.color ?? skin.primary, 0.2)",
+            "child": {
+             "type": "icon",
+             "icon": "=x.icon",
+             "size": "=size.disc * 0.44999999999999996",
+             "color": "=x.color ?? skin.primary"
+            }
+           },
+           {
+            "type": "box",
+            "margin": [
+             0,
+             0,
+             0,
+             10
+            ],
+            "child": {
+             "type": "text",
+             "text": "=x.name",
+             "size": "=size.state",
+             "weight": "semibold",
+             "max_lines": 1
+            },
+            "flex": 1
+           },
+           {
+            "type": "box",
+            "margin": [
+             0,
+             0,
+             0,
+             10
+            ],
+            "child": {
+             "type": "text",
+             "text": "=x.ago",
+             "size": "=size.state",
+             "color": "skin.muted",
+             "max_lines": 1
+            }
+           }
+          ]
+         },
+         "margin": "=index > 0 ? [10, 0, 0, 0] : 0"
+        }
+       }
+      }
+     ],
+     "align": "stretch"
+    },
+    "visible": "=data.live.open == '@problems'"
+   },
+   {
+    "type": "box",
+    "margin": "=(len(config.title ?? '') > 0 && data.live.open == null) || (!(data.live.ready == true)) || (data.live.ready == true && data.live.error != null && data.live.open == null) || (data.live.ready == true && data.live.open == null) || (data.live.open == '@events') || (data.live.open == '@problems') ? [14, 0, 0, 0] : 0",
+    "child": {
+     "type": "column",
+     "children": [
+      {
+       "type": "row",
+       "children": [
+        {
+         "type": "box",
+         "width": "=size.disc",
+         "height": "=size.disc",
+         "radius": "=size.disc / 2",
+         "align": "center",
+         "fill": "skin.box",
+         "tap": {
+          "action": "navigate",
+          "navigation_path": "='ks://plugin/live-activity/back'"
+         },
+         "child": {
+          "type": "icon",
+          "icon": "mdi:arrow-left",
+          "size": "=size.disc * 0.5"
+         }
+        },
+        {
+         "type": "box",
+         "margin": [
+          0,
+          0,
+          0,
+          12
+         ],
+         "child": {
+          "type": "box",
+          "width": "=size.disc",
+          "height": "=size.disc",
+          "radius": "=size.disc * 0.5",
+          "align": "center",
+          "fill": "=alpha(data.live.detail.color ?? skin.primary, 0.2)",
+          "child": {
+           "type": "icon",
+           "icon": "=data.live.detail.icon",
+           "size": "=size.disc * 0.6",
+           "color": "=data.live.detail.color ?? skin.primary"
+          }
+         }
+        },
+        {
+         "type": "box",
+         "margin": [
+          0,
+          0,
+          0,
+          12
+         ],
+         "child": {
+          "type": "column",
+          "children": [
+           {
+            "type": "text",
+            "text": "=data.live.detail.name",
+            "size": "=size.name",
+            "weight": "semibold",
+            "max_lines": 1
+           },
+           {
+            "type": "box",
+            "margin": [
+             2,
+             0,
+             0,
+             0
+            ],
+            "child": {
+             "type": "text",
+             "text": "=data.live.detail.type == 'event' ? data.live.detail.label + (len(data.live.detail.sub ?? '') > 0 ? ' · ' + data.live.detail.sub : '') : data.live.detail.meta",
+             "size": "=size.state",
+             "color": "skin.muted",
+             "max_lines": 1
+            }
+           }
+          ],
+          "align": "stretch"
+         },
+         "flex": 1
+        },
+        {
+         "type": "box",
+         "margin": [
+          0,
+          0,
+          0,
+          12
+         ],
+         "child": {
+          "type": "column",
+          "children": [
+           {
+            "type": "text",
+            "text": "=data.live.detail.left_text",
+            "size": "=size.name * 1.3",
+            "weight": "semibold"
+           },
+           {
+            "type": "box",
+            "margin": [
+             1,
+             0,
+             0,
+             0
+            ],
+            "child": {
+             "type": "text",
+             "text": "=data.live.detail.ready_text ?? ''",
+             "size": "=size.state",
+             "color": "skin.muted"
+            },
+            "visible": "=data.live.detail.ready_text != null"
+           }
+          ],
+          "align": "end"
+         },
+         "visible": "=data.live.detail.left_text != null"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "margin": [
+        14,
+        0,
+        0,
+        0
+       ],
+       "child": {
+        "type": "progress",
+        "value": "=data.live.detail.ring",
+        "height": 4,
+        "radius": 2,
+        "animate": 600,
+        "color": "=data.live.detail.color ?? skin.primary",
+        "track": "=alpha(data.live.detail.color ?? skin.primary, 0.18)"
+       },
+       "visible": "=data.live.detail.type == 'event' && data.live.detail.state != 'finished' && data.live.detail.ring > 0"
+      },
+      {
+       "type": "box",
+       "margin": [
+        14,
+        0,
+        0,
+        0
+       ],
+       "child": {
+        "type": "row",
+        "children": [
+         {
+          "type": "box",
+          "radius": 12,
+          "padding": [
+           8,
+           14
+          ],
+          "fill": "=alpha(data.live.detail.color, 0.2)",
+          "child": {
+           "type": "column",
+           "children": [
+            {
+             "type": "text",
+             "text": "Batteries",
+             "size": "=size.state",
+             "color": "skin.muted",
+             "max_lines": 1
+            },
+            {
+             "type": "text",
+             "text": "=data.live.detail.battery",
+             "size": "=size.name * 1.35",
+             "weight": "bold",
+             "color": "=data.live.detail.color"
+            }
+           ],
+           "align": "start"
+          }
+         },
+         {
+          "type": "box",
+          "margin": [
+           0,
+           0,
+           0,
+           12
+          ],
+          "child": {
+           "type": "column",
+           "children": [
+            {
+             "type": "text",
+             "text": "=data.live.detail.level != null ? 'Battery at ' + data.live.detail.level : 'Battery low'",
+             "size": "=size.state",
+             "weight": "semibold"
+            },
+            {
+             "type": "box",
+             "margin": [
+              2,
+              0,
+              0,
+              0
+             ],
+             "child": {
               "type": "text",
-              "text": "=p.meta",
+              "text": "Buy these before it runs out",
               "size": "=size.state",
               "color": "skin.muted",
               "max_lines": 1
              }
-            ]
-           },
-           {
-            "type": "icon",
-            "icon": "mdi:chevron-right",
-            "size": 22,
-            "color": "skin.muted"
-           }
-          ]
-         }
-        }
-       },
-       {
-        "type": "box",
-        "radius": 12,
-        "padding": [
-         8,
-         12
-        ],
-        "fill": "=alpha(skin.muted, 0.10)",
-        "visible": "=len((config.show_problems != false ? (data.live.problems ?? []) : [])) > (config.max_items ?? 3)",
-        "tap": {
-         "action": "navigate",
-         "navigation_path": "='ks://plugin/live-activity/toggle/' + '@problems'"
-        },
-        "child": {
-         "type": "row",
-         "gap": 8,
-         "children": [
-          {
-           "type": "text",
-           "text": "='+' + (len((config.show_problems != false ? (data.live.problems ?? []) : [])) - (config.max_items ?? 3)) + ' more'",
-           "size": "=size.state",
-           "weight": "medium",
-           "flex": 1
-          },
-          {
-           "type": "icon",
-           "icon": "mdi:chevron-right",
-           "size": 20,
-           "color": "skin.muted"
-          }
-         ]
-        }
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "type": "column",
-    "align": "stretch",
-    "gap": 6,
-    "visible": "=data.live.open == '@events'",
-    "children": [
-     {
-      "type": "row",
-      "gap": 10,
-      "children": [
-       {
-        "type": "box",
-        "width": 34,
-        "height": 34,
-        "radius": 17,
-        "align": "center",
-        "fill": "=alpha(skin.muted, 0.14)",
-        "tap": {
-         "action": "navigate",
-         "navigation_path": "='ks://plugin/live-activity/back'"
-        },
-        "child": {
-         "type": "icon",
-         "icon": "mdi:arrow-left",
-         "size": 20
-        }
-       },
-       {
-        "type": "text",
-        "text": "Running now",
-        "size": "=size.name",
-        "weight": "medium",
-        "flex": 1,
-        "max_lines": 1
-       },
-       {
-        "type": "text",
-        "text": "=len((config.show_live != false ? (data.live.events ?? []) : []))",
-        "size": "=size.state",
-        "color": "skin.muted"
-       }
-      ]
-     },
-     {
-      "type": "repeat",
-      "items": "=(config.show_live != false ? (data.live.events ?? []) : [])",
-      "as": "e",
-      "direction": "column",
-      "gap": 6,
-      "template": {
-       "type": "box",
-       "radius": 10,
-       "padding": [
-        6,
-        8
-       ],
-       "visible": "=index < 12",
-       "tap": {
-        "action": "navigate",
-        "navigation_path": "='ks://plugin/live-activity/toggle/' + e.key"
-       },
-       "fill": "skin.box",
-       "child": {
-        "type": "row",
-        "gap": 10,
-        "children": [
-         {
-          "type": "stack",
-          "width": 32,
-          "height": 32,
-          "children": [
-           {
-            "type": "arc",
-            "size": 32,
-            "width": 4,
-            "start": -90,
-            "sweep": 360,
-            "value": "=e.ring",
-            "color": "=e.color ?? skin.primary",
-            "track": "=alpha(e.color ?? skin.primary, 0.18)",
-            "animate": 600
-           },
-           {
-            "type": "box",
-            "width": 32,
-            "height": 32,
-            "align": "center",
-            "child": {
-             "type": "icon",
-             "icon": "=e.icon",
-             "size": 16,
-             "color": "=e.color ?? skin.primary"
             }
-           }
-          ]
-         },
-         {
-          "type": "text",
-          "text": "=e.name",
-          "size": "=size.state",
-          "weight": "medium",
-          "max_lines": 1,
+           ],
+           "align": "stretch"
+          },
           "flex": 1
-         },
-         {
-          "type": "text",
-          "text": "=e.left_text ?? e.label",
-          "size": 12.5,
-          "color": "skin.muted",
-          "max_lines": 1
          }
         ]
-       }
-      }
-     }
-    ]
-   },
-   {
-    "type": "column",
-    "align": "stretch",
-    "gap": 6,
-    "visible": "=data.live.open == '@problems'",
-    "children": [
-     {
-      "type": "row",
-      "gap": 10,
-      "children": [
-       {
-        "type": "box",
-        "width": 34,
-        "height": 34,
-        "radius": 17,
-        "align": "center",
-        "fill": "=alpha(skin.muted, 0.14)",
-        "tap": {
-         "action": "navigate",
-         "navigation_path": "='ks://plugin/live-activity/back'"
-        },
-        "child": {
-         "type": "icon",
-         "icon": "mdi:arrow-left",
-         "size": 20
-        }
        },
-       {
-        "type": "text",
-        "text": "Needs attention",
-        "size": "=size.name",
-        "weight": "medium",
-        "flex": 1,
-        "max_lines": 1
-       },
-       {
-        "type": "text",
-        "text": "=len((config.show_problems != false ? (data.live.problems ?? []) : []))",
-        "size": "=size.state",
-        "color": "skin.muted"
-       }
-      ]
-     },
-     {
-      "type": "repeat",
-      "items": "=(config.show_problems != false ? (data.live.problems ?? []) : [])",
-      "as": "p",
-      "direction": "column",
-      "gap": 6,
-      "template": {
+       "visible": "=data.live.detail.battery != null"
+      },
+      {
        "type": "box",
-       "radius": 10,
-       "padding": [
-        6,
-        8
+       "margin": [
+        14,
+        0,
+        0,
+        0
        ],
-       "visible": "=index < 12",
-       "tap": {
-        "action": "navigate",
-        "navigation_path": "='ks://plugin/live-activity/toggle/' + p.key"
-       },
-       "fill": "=alpha(p.color, 0.08)",
        "child": {
         "type": "row",
-        "gap": 10,
+        "children": [
+         {
+          "type": "icon",
+          "icon": "mdi:note-text-outline",
+          "size": 18,
+          "color": "skin.muted"
+         },
+         {
+          "type": "box",
+          "margin": [
+           0,
+           0,
+           0,
+           8
+          ],
+          "child": {
+           "type": "text",
+           "text": "=data.live.detail.note",
+           "size": "=size.state",
+           "max_lines": 3
+          },
+          "flex": 1
+         }
+        ],
+        "align": "start"
+       },
+       "visible": "=data.live.detail.note != null"
+      },
+      {
+       "type": "box",
+       "margin": [
+        14,
+        0,
+        0,
+        0
+       ],
+       "child": {
+        "type": "repeat",
+        "items": "=data.live.detail.details",
+        "as": "row",
+        "direction": "column",
+        "template": {
+         "type": "box",
+         "visible": "=index < 6",
+         "child": {
+          "type": "row",
+          "children": [
+           {
+            "type": "box",
+            "width": 112,
+            "child": {
+             "type": "text",
+             "text": "=row[0]",
+             "size": "=size.state",
+             "color": "skin.muted",
+             "max_lines": 1
+            }
+           },
+           {
+            "type": "text",
+            "text": "=row[1]",
+            "size": "=size.state",
+            "max_lines": 1,
+            "flex": 1
+           }
+          ]
+         },
+         "margin": "=index > 0 ? [4, 0, 0, 0] : 0"
+        }
+       }
+      },
+      {
+       "type": "box",
+       "margin": [
+        14,
+        0,
+        0,
+        0
+       ],
+       "child": {
+        "type": "text",
+        "text": "=data.live.notice",
+        "size": "=size.state",
+        "color": "skin.primary",
+        "max_lines": 2
+       },
+       "visible": "=data.live.notice != null"
+      },
+      {
+       "type": "box",
+       "margin": [
+        14,
+        0,
+        0,
+        0
+       ],
+       "child": {
+        "type": "row",
         "children": [
          {
           "type": "box",
-          "width": 32,
-          "height": 32,
-          "radius": 16.0,
-          "align": "center",
-          "fill": "=alpha(p.color, 0.18)",
-          "child": {
-           "type": "icon",
-           "icon": "=p.icon",
-           "size": 17,
-           "color": "=p.color"
-          }
-         },
-         {
-          "type": "text",
-          "text": "=p.name",
-          "size": "=size.state",
-          "weight": "medium",
-          "max_lines": 1,
-          "flex": 1
-         },
-         {
-          "type": "text",
-          "text": "=p.ago",
-          "size": 12.5,
-          "color": "skin.muted",
-          "max_lines": 1
-         }
-        ]
-       }
-      }
-     }
-    ]
-   },
-   {
-    "type": "column",
-    "align": "stretch",
-    "gap": 12,
-    "visible": "=data.live.detail != null",
-    "children": [
-     {
-      "type": "row",
-      "gap": 12,
-      "children": [
-       {
-        "type": "box",
-        "width": 34,
-        "height": 34,
-        "radius": 17,
-        "align": "center",
-        "fill": "=alpha(skin.muted, 0.14)",
-        "tap": {
-         "action": "navigate",
-         "navigation_path": "='ks://plugin/live-activity/back'"
-        },
-        "child": {
-         "type": "icon",
-         "icon": "mdi:arrow-left",
-         "size": 20
-        }
-       },
-       {
-        "type": "box",
-        "visible": "=data.live.detail.type == 'event'",
-        "child": {
-         "type": "stack",
-         "width": 46,
-         "height": 46,
-         "children": [
-          {
-           "type": "arc",
-           "size": 46,
-           "width": 4,
-           "start": -90,
-           "sweep": 360,
-           "value": "=data.live.detail.ring",
-           "color": "=data.live.detail.color ?? skin.primary",
-           "track": "=alpha(data.live.detail.color ?? skin.primary, 0.18)",
-           "animate": 600
+          "radius": 12,
+          "padding": [
+           8,
+           14
+          ],
+          "tap": {
+           "action": "navigate",
+           "navigation_path": "='ks://plugin/live-activity/replace/' + data.live.detail.key",
+           "confirmation": {
+            "text": "='Mark the batteries of ' + data.live.detail.name + ' as replaced today?'"
+           }
           },
-          {
+          "fill": "=alpha(data.live.detail.color, 0.2)",
+          "child": {
+           "type": "row",
+           "children": [
+            {
+             "type": "icon",
+             "icon": "mdi:battery-sync-outline",
+             "size": 18,
+             "color": "=data.live.detail.color"
+            },
+            {
+             "type": "box",
+             "margin": [
+              0,
+              0,
+              0,
+              6
+             ],
+             "child": {
+              "type": "text",
+              "text": "Batteries replaced",
+              "size": "=size.state",
+              "weight": "semibold",
+              "color": "=data.live.detail.color"
+             }
+            }
+           ]
+          },
+          "visible": "=data.live.detail.replace != null"
+         },
+         {
+          "type": "box",
+          "margin": "=(data.live.detail.replace != null) ? [0, 0, 0, 8] : 0",
+          "child": {
            "type": "box",
-           "width": 46,
-           "height": 46,
-           "align": "center",
+           "radius": 12,
+           "padding": [
+            8,
+            14
+           ],
+           "tap": {
+            "action": "navigate",
+            "navigation_path": "='ks://plugin/live-activity/dismiss/' + data.live.detail.key"
+           },
+           "fill": "=alpha(data.live.detail.color ?? skin.primary, 0.2)",
            "child": {
-            "type": "icon",
-            "icon": "=data.live.detail.icon",
-            "size": 23,
-            "color": "=data.live.detail.color ?? skin.primary"
+            "type": "row",
+            "children": [
+             {
+              "type": "icon",
+              "icon": "mdi:check",
+              "size": 18,
+              "color": "=data.live.detail.color ?? skin.primary"
+             },
+             {
+              "type": "box",
+              "margin": [
+               0,
+               0,
+               0,
+               6
+              ],
+              "child": {
+               "type": "text",
+               "text": "Done",
+               "size": "=size.state",
+               "weight": "semibold",
+               "color": "=data.live.detail.color ?? skin.primary"
+              }
+             }
+            ]
+           }
+          },
+          "visible": "=data.live.detail.dismiss == true"
+         },
+         {
+          "type": "box",
+          "margin": "=(data.live.detail.replace != null) || (data.live.detail.dismiss == true) ? [0, 0, 0, 8] : 0",
+          "child": {
+           "type": "box",
+           "radius": 12,
+           "padding": [
+            8,
+            14
+           ],
+           "tap": {
+            "action": "more-info",
+            "entity": "=data.live.detail.entity"
+           },
+           "fill": "skin.box",
+           "child": {
+            "type": "row",
+            "children": [
+             {
+              "type": "icon",
+              "icon": "mdi:information-outline",
+              "size": 18,
+              "color": "skin.text"
+             },
+             {
+              "type": "box",
+              "margin": [
+               0,
+               0,
+               0,
+               6
+              ],
+              "child": {
+               "type": "text",
+               "text": "Details",
+               "size": "=size.state",
+               "weight": "semibold",
+               "color": "skin.text"
+              }
+             }
+            ]
            }
           }
-         ]
-        }
-       },
-       {
-        "type": "box",
-        "visible": "=data.live.detail.type == 'problem'",
-        "child": {
-         "type": "box",
-         "width": 44,
-         "height": 44,
-         "radius": 22.0,
-         "align": "center",
-         "fill": "=alpha(data.live.detail.color, 0.18)",
-         "child": {
-          "type": "icon",
-          "icon": "=data.live.detail.icon",
-          "size": 24,
-          "color": "=data.live.detail.color"
-         }
-        }
-       },
-       {
-        "type": "column",
-        "flex": 1,
-        "align": "start",
-        "gap": 2,
-        "children": [
-         {
-          "type": "text",
-          "text": "=data.live.detail.name",
-          "size": "=size.name",
-          "weight": "medium",
-          "max_lines": 1
-         },
-         {
-          "type": "text",
-          "text": "=data.live.detail.type == 'event' ? data.live.detail.label + (len(data.live.detail.sub ?? '') > 0 ? ' · ' + data.live.detail.sub : '') : data.live.detail.meta",
-          "size": "=size.state",
-          "color": "skin.muted",
-          "max_lines": 1
-         }
-        ]
-       },
-       {
-        "type": "column",
-        "align": "end",
-        "gap": 1,
-        "visible": "=data.live.detail.left_text != null",
-        "children": [
-         {
-          "type": "text",
-          "text": "=data.live.detail.left_text",
-          "size": "=size.name * 1.3",
-          "weight": "semibold"
-         },
-         {
-          "type": "text",
-          "text": "=data.live.detail.ready_text ?? ''",
-          "size": 12,
-          "color": "skin.muted"
          }
         ]
        }
-      ]
-     },
-     {
-      "type": "row",
-      "gap": 12,
-      "visible": "=data.live.detail.battery != null",
-      "children": [
-       {
-        "type": "box",
-        "radius": 12,
-        "padding": [
-         8,
-         14
-        ],
-        "fill": "=alpha(data.live.detail.color, 0.18)",
-        "child": {
-         "type": "column",
-         "align": "start",
-         "children": [
-          {
-           "type": "text",
-           "text": "Batteries",
-           "size": 11.5,
-           "color": "skin.muted"
-          },
-          {
-           "type": "text",
-           "text": "=data.live.detail.battery",
-           "size": "=size.name * 1.35",
-           "weight": "bold",
-           "color": "=data.live.detail.color"
-          }
-         ]
-        }
-       },
-       {
-        "type": "column",
-        "flex": 1,
-        "align": "start",
-        "gap": 2,
-        "children": [
-         {
-          "type": "text",
-          "text": "=data.live.detail.level != null ? 'Battery at ' + data.live.detail.level : 'Battery low'",
-          "size": "=size.state",
-          "weight": "medium"
-         },
-         {
-          "type": "text",
-          "text": "Buy these before it runs out",
-          "size": "=size.state",
-          "color": "skin.muted",
-          "max_lines": 2
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "gap": 8,
-      "align": "start",
-      "visible": "=data.live.detail.note != null",
-      "children": [
-       {
-        "type": "icon",
-        "icon": "mdi:note-text-outline",
-        "size": 18,
-        "color": "skin.muted"
-       },
-       {
-        "type": "text",
-        "text": "=data.live.detail.note",
-        "size": "=size.state",
-        "max_lines": 3,
-        "flex": 1
-       }
-      ]
-     },
-     {
-      "type": "repeat",
-      "items": "=data.live.detail.details",
-      "as": "row",
-      "direction": "column",
-      "gap": 3,
-      "template": {
-       "type": "row",
-       "align": "start",
-       "visible": "=index < 6",
-       "children": [
-        {
-         "type": "box",
-         "width": 112,
-         "child": {
-          "type": "text",
-          "text": "=row[0]",
-          "size": "=size.state",
-          "color": "skin.muted"
-         }
-        },
-        {
-         "type": "text",
-         "text": "=row[1]",
-         "size": "=size.state",
-         "max_lines": 1,
-         "flex": 1
-        }
-       ]
       }
-     },
-     {
-      "type": "text",
-      "text": "=data.live.notice",
-      "size": "=size.state",
-      "color": "skin.primary",
-      "visible": "=data.live.notice != null",
-      "max_lines": 2
-     },
-     {
-      "type": "row",
-      "gap": 8,
-      "children": [
-       {
-        "type": "box",
-        "radius": 18,
-        "padding": [
-         7,
-         14
-        ],
-        "tap": {
-         "action": "navigate",
-         "navigation_path": "='ks://plugin/live-activity/replace/' + data.live.detail.key",
-         "confirmation": {
-          "text": "='Mark the batteries of ' + data.live.detail.name + ' as replaced today?'"
-         }
-        },
-        "child": {
-         "type": "row",
-         "gap": 6,
-         "children": [
-          {
-           "type": "icon",
-           "icon": "mdi:battery-sync-outline",
-           "size": 18,
-           "color": "=data.live.detail.color"
-          },
-          {
-           "type": "text",
-           "text": "Batteries replaced",
-           "size": 13,
-           "weight": "medium",
-           "color": "=data.live.detail.color"
-          }
-         ]
-        },
-        "border": "=alpha(data.live.detail.color, 0.3)",
-        "visible": "=data.live.detail.replace != null"
-       },
-       {
-        "type": "box",
-        "radius": 18,
-        "padding": [
-         7,
-         14
-        ],
-        "tap": {
-         "action": "navigate",
-         "navigation_path": "='ks://plugin/live-activity/dismiss/' + data.live.detail.key"
-        },
-        "child": {
-         "type": "row",
-         "gap": 6,
-         "children": [
-          {
-           "type": "icon",
-           "icon": "mdi:check",
-           "size": 18,
-           "color": "=data.live.detail.color ?? skin.primary"
-          },
-          {
-           "type": "text",
-           "text": "Done",
-           "size": 13,
-           "weight": "medium",
-           "color": "=data.live.detail.color ?? skin.primary"
-          }
-         ]
-        },
-        "border": "=alpha(data.live.detail.color ?? skin.primary, 0.3)",
-        "visible": "=data.live.detail.dismiss == true"
-       },
-       {
-        "type": "box",
-        "radius": 18,
-        "padding": [
-         7,
-         14
-        ],
-        "tap": {
-         "action": "more-info",
-         "entity": "=data.live.detail.entity"
-        },
-        "child": {
-         "type": "row",
-         "gap": 6,
-         "children": [
-          {
-           "type": "icon",
-           "icon": "mdi:information-outline",
-           "size": 18,
-           "color": "skin.text"
-          },
-          {
-           "type": "text",
-           "text": "Details",
-           "size": 13,
-           "weight": "medium",
-           "color": "skin.text"
-          }
-         ]
-        },
-        "border": "=alpha(skin.text, 0.3)"
-       }
-      ]
-     }
-    ]
+     ],
+     "align": "stretch"
+    },
+    "visible": "=data.live.detail != null"
    }
-  ]
+  ],
+  "align": "stretch"
  }
 }
