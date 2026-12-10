@@ -2,6 +2,11 @@
 
 Each version's section becomes its release notes, which Kiosk Satellite shows before an update.
 
+## v1.1.2 - 2026-12-10
+
+- **One row per appliance**: a device with several status sensors, such as a hob with one for each cooking zone, showed once for every sensor that was running. It now shows once, from its own status or else a running zone's, with that sensor's own progress, time left and program.
+- **No full bar without a countdown**: a hob in power level mode reports 100% while it cooks, which drew a full bar. A running appliance at 100% with no time left now shows none.
+
 ## v1.1.1 - 2026-12-09
 
 - **No more empty space** above and below the items: hidden parts of the card left their spacing behind.

@@ -1,8 +1,9 @@
 {#- Finds what the card can show. Runs once, then every 10 minutes: it walks whole domains, so the plugin does not
     keep it subscribed. Variables: opts {appliances, timers, vacuums, running, problems, batteries}, ignore [ids].
-    Output: {"app": [[status, progress, remaining, finish, phase, program], ...], "timer": [...], "vac": [...],
-             "run": [...], "prob": [...], "bat": [...]} -#}
-{%- set ns = namespace(app=[], timer=[], vac=[], run=[], prob=[], bat=[]) -%}
+    Output: {"app": [[[status, progress, remaining, finish, phase, program], ...], ...], "timer": [...], "vac": [...],
+             "run": [...], "prob": [...], "bat": [...]}. Each appliance is one device: its status sensors, the
+             main one first, as a hob's own next to one per cooking zone. -#}
+{%- set ns = namespace(app=[], cand=[], keys=[], timer=[], vac=[], run=[], prob=[], bat=[]) -%}
 {%- set suffix = '_(operation_?state|operation_?status|machine_?state|appliance_?state|current_?status|run_?state|cycle_?state|program_?state|program_?status)$' -%}
 {%- set runlike = ['run', 'running', 'in_use', 'inuse', 'program_running'] -%}
 {%- if opts.appliances -%}
@@ -12,23 +13,33 @@
 {%- set by_options = o is not none and o is iterable and o is not string and (o | map('string') | map('lower') | select('in', runlike) | list | length > 0) -%}
 {%- if id is search(suffix) or by_options -%}
 {%- set dev = device_id(id) -%}
+{%- set prefix = id.split('.')[1] | regex_replace(suffix, '') -%}
 {%- set sib = (device_entities(dev) | list) if dev else [] -%}
 {%- if sib | length == 0 -%}
-{%- set prefix = id.split('.')[1] | regex_replace(suffix, '') -%}
 {%- set sib = states.sensor | map(attribute='entity_id') | select('search', '^sensor[.]' ~ prefix ~ '_') | list -%}
 {%- endif -%}
-{%- set f = namespace(progress=none, remaining=none, finish=none, phase=none, program=none) -%}
+{#- Each detail from the sibling named most like this sensor: its own prefix first, then the shortest, so a hob's
+    zone gets its own time left and the hob the one without a zone in its name. -#}
+{%- set f = namespace(progress=none, remaining=none, finish=none, phase=none, program=none, sp=99999, sr=99999,
+                      sf=99999, sh=99999, sg=99999) -%}
 {%- for e in sib if e != id and (e.startswith('sensor.') or e.startswith('select.')) -%}
 {%- set n = e.split('.')[1] -%}
-{%- if f.progress is none and 'progress' in n -%}{%- set f.progress = e -%}
-{%- elif f.remaining is none and 'remaining' in n -%}{%- set f.remaining = e -%}
-{%- elif f.finish is none and n is search('finish|end_time|completion|ready_at|done_at') -%}{%- set f.finish = e -%}
-{%- elif f.phase is none and 'phase' in n -%}{%- set f.phase = e -%}
-{%- elif f.program is none and n is search('(active|selected|current)_program$|_program$') -%}{%- set f.program = e -%}
+{%- set score = (0 if n.startswith(prefix ~ '_') else 1000) + (n | length) -%}
+{%- if 'progress' in n -%}{%- if score < f.sp -%}{%- set f.progress = e -%}{%- set f.sp = score -%}{%- endif -%}
+{%- elif 'remaining' in n -%}{%- if score < f.sr -%}{%- set f.remaining = e -%}{%- set f.sr = score -%}{%- endif -%}
+{%- elif n is search('finish|end_time|completion|ready_at|done_at') -%}{%- if score < f.sf -%}{%- set f.finish = e -%}{%- set f.sf = score -%}{%- endif -%}
+{%- elif 'phase' in n -%}{%- if score < f.sh -%}{%- set f.phase = e -%}{%- set f.sh = score -%}{%- endif -%}
+{%- elif n is search('(active|selected|current)_program$|_program$') -%}{%- if score < f.sg -%}{%- set f.program = e -%}{%- set f.sg = score -%}{%- endif -%}
 {%- endif -%}
 {%- endfor -%}
-{%- set ns.app = ns.app + [[id, f.progress, f.remaining, f.finish, f.phase, f.program]] -%}
+{%- set key = dev if dev else 'prefix:' ~ prefix -%}
+{%- if key not in ns.keys -%}{%- set ns.keys = ns.keys + [key] -%}{%- endif -%}
+{%- set ns.cand = ns.cand + [{'k': key, 'l': id | length, 'e': [id, f.progress, f.remaining, f.finish, f.phase, f.program]}] -%}
 {%- endif -%}
+{%- endfor -%}
+{#- One appliance per device, its status sensors shortest name first: the hob's own before its zones'. -#}
+{%- for key in ns.keys -%}
+{%- set ns.app = ns.app + [ns.cand | selectattr('k', 'eq', key) | sort(attribute='l') | map(attribute='e') | list] -%}
 {%- endfor -%}
 {%- endif -%}
 {%- if opts.timers -%}

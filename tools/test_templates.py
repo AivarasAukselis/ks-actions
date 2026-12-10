@@ -166,6 +166,21 @@ def house():
     h.add('sensor.tumble_dryer_remaining_time', '35', {'unit_of_measurement': 'min'}, device='dev_dryer')
     h.add('sensor.tumble_dryer_program_phase', 'drying', device='dev_dryer')
     h.translations[('sensor.tumble_dryer_program_phase', 'drying')] = 'Drying'
+    # A Bosch hob: its own status sensor and one for each cooking zone, all on one device. In power level mode it
+    # reports 100% progress and no time left. The zones come first in the device's entities.
+    h.device('dev_hob', 'Bosch Hob', 'Bosch', 'PXV821DV5E')
+    for zone, state in [(100, 'Ready'), (200, 'Ready'), (500, 'Running')]:
+        h.add(f'sensor.bosch_hob_zone_{zone}_operation_state', state, device='dev_hob')
+        h.add(f'sensor.bosch_hob_zone_{zone}_program_progress', '0', {'unit_of_measurement': '%'}, device='dev_hob')
+        h.add(f'sensor.bosch_hob_zone_{zone}_remaining_program_time', '0', {'unit_of_measurement': 'h'},
+              device='dev_hob')
+    h.add('sensor.bosch_hob_operation_state', 'Running', device='dev_hob', area='Kitchen',
+          changed=NOW - dt.timedelta(minutes=3))
+    h.add('sensor.bosch_hob_program_progress', '100', {'unit_of_measurement': '%'}, device='dev_hob')
+    h.add('sensor.bosch_hob_remaining_program_time', '0', {'unit_of_measurement': 'h'}, device='dev_hob',
+          updated=NOW - dt.timedelta(minutes=3))
+    h.add('sensor.bosch_hob_active_program', 'Power Level Mode', device='dev_hob')
+    h.add('select.bosch_hob_selected_program', 'Power Level Mode', device='dev_hob')
     # Matches by name but is never live.
     h.add('sensor.heat_pump_operation_state', 'heating')
     # Timer, vacuum, running sensor.
@@ -216,7 +231,7 @@ class TemplatesTest(unittest.TestCase):
         self.d = self.h.render('discover.jinja', opts=OPTS, ignore=IGNORE)
 
     def test_discovery_finds_appliances_and_their_siblings(self):
-        apps = {a[0]: a for a in self.d['app']}
+        apps = {a[0]: a for g in self.d['app'] for a in g}
         self.assertEqual(apps['sensor.dishwasher_operation_state'], [
             'sensor.dishwasher_operation_state', 'sensor.dishwasher_program_progress',
             'sensor.dishwasher_remaining_program_time', None, 'sensor.dishwasher_program_phase',
@@ -227,6 +242,30 @@ class TemplatesTest(unittest.TestCase):
         self.assertEqual(apps['sensor.tumble_dryer'][2], 'sensor.tumble_dryer_remaining_time')
         self.assertIn('sensor.heat_pump_operation_state', apps)
         self.assertNotIn('sensor.dishwasher_program_progress', apps)
+
+    def test_one_appliance_per_device(self):
+        hob = [g for g in self.d['app'] if g[0][0].startswith('sensor.bosch_hob')]
+        self.assertEqual(len(hob), 1)
+        self.assertEqual([a[0] for a in hob[0]], [
+            'sensor.bosch_hob_operation_state', 'sensor.bosch_hob_zone_100_operation_state',
+            'sensor.bosch_hob_zone_200_operation_state', 'sensor.bosch_hob_zone_500_operation_state'])
+        # The hob's details are its own, a zone's are the zone's.
+        self.assertEqual(hob[0][0][1:], ['sensor.bosch_hob_program_progress', 'sensor.bosch_hob_remaining_program_time',
+                                         None, None, 'sensor.bosch_hob_active_program'])
+        self.assertEqual(hob[0][3][1:3], ['sensor.bosch_hob_zone_500_program_progress',
+                                          'sensor.bosch_hob_zone_500_remaining_program_time'])
+
+    def test_one_row_per_device(self):
+        rows = self.h.render('live.jinja', d=self.d, manual=[], lite=False)['rows']
+        hob = [r for r in rows if r['t'] == 'app' and r['n'] == 'Bosch Hob']
+        self.assertEqual(len(hob), 1)
+        self.assertEqual((hob[0]['id'], hob[0]['s'], hob[0]['p'], hob[0]['pg']),
+                         ('sensor.bosch_hob_operation_state', 'running', '100', 'Power Level Mode'))
+        # With the hob itself not running, a running zone still shows it, once.
+        self.h.states['sensor.bosch_hob_operation_state'].state = 'Ready'
+        rows = self.h.render('live.jinja', d=self.d, manual=[], lite=False)['rows']
+        hob = [r for r in rows if r['t'] == 'app' and r['n'] == 'Bosch Hob']
+        self.assertEqual([r['id'] for r in hob], ['sensor.bosch_hob_zone_500_operation_state'])
 
     def test_discovery_lists_by_class_and_ignores(self):
         self.assertEqual(self.d['timer'], ['timer.idle', 'timer.pasta'])

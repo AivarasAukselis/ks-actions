@@ -3,36 +3,78 @@
  "discovery": {
   "app": [
    [
-    "sensor.dishwasher_operation_state",
-    "sensor.dishwasher_program_progress",
-    "sensor.dishwasher_remaining_program_time",
-    null,
-    "sensor.dishwasher_program_phase",
-    "sensor.dishwasher_active_program"
+    [
+     "sensor.bosch_hob_operation_state",
+     "sensor.bosch_hob_program_progress",
+     "sensor.bosch_hob_remaining_program_time",
+     null,
+     null,
+     "sensor.bosch_hob_active_program"
+    ],
+    [
+     "sensor.bosch_hob_zone_100_operation_state",
+     "sensor.bosch_hob_zone_100_program_progress",
+     "sensor.bosch_hob_zone_100_remaining_program_time",
+     null,
+     null,
+     "sensor.bosch_hob_active_program"
+    ],
+    [
+     "sensor.bosch_hob_zone_200_operation_state",
+     "sensor.bosch_hob_zone_200_program_progress",
+     "sensor.bosch_hob_zone_200_remaining_program_time",
+     null,
+     null,
+     "sensor.bosch_hob_active_program"
+    ],
+    [
+     "sensor.bosch_hob_zone_500_operation_state",
+     "sensor.bosch_hob_zone_500_program_progress",
+     "sensor.bosch_hob_zone_500_remaining_program_time",
+     null,
+     null,
+     "sensor.bosch_hob_active_program"
+    ]
    ],
    [
-    "sensor.heat_pump_operation_state",
-    null,
-    null,
-    null,
-    null,
-    null
+    [
+     "sensor.dishwasher_operation_state",
+     "sensor.dishwasher_program_progress",
+     "sensor.dishwasher_remaining_program_time",
+     null,
+     "sensor.dishwasher_program_phase",
+     "sensor.dishwasher_active_program"
+    ]
    ],
    [
-    "sensor.tumble_dryer",
-    null,
-    "sensor.tumble_dryer_remaining_time",
-    null,
-    "sensor.tumble_dryer_program_phase",
-    null
+    [
+     "sensor.heat_pump_operation_state",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
    ],
    [
-    "sensor.washer_operation_state",
-    "sensor.washer_program_progress",
-    null,
-    "sensor.washer_program_finish_time",
-    null,
-    "select.washer_active_program"
+    [
+     "sensor.tumble_dryer",
+     null,
+     "sensor.tumble_dryer_remaining_time",
+     null,
+     "sensor.tumble_dryer_program_phase",
+     null
+    ]
+   ],
+   [
+    [
+     "sensor.washer_operation_state",
+     "sensor.washer_program_progress",
+     null,
+     "sensor.washer_program_finish_time",
+     null,
+     "select.washer_active_program"
+    ]
    ]
   ],
   "timer": [
@@ -55,6 +97,26 @@
  },
  "live": {
   "rows": [
+   {
+    "t": "app",
+    "id": "sensor.bosch_hob_operation_state",
+    "s": "running",
+    "lc": 1796840820.0,
+    "n": "Bosch Hob",
+    "fn": "bosch hob operation state",
+    "ic": null,
+    "ar": "Kitchen",
+    "mf": "Bosch",
+    "md": "PXV821DV5E",
+    "p": "100",
+    "r": "0",
+    "ru": "h",
+    "rdc": null,
+    "rt": 1796840820.0,
+    "f": null,
+    "ph": null,
+    "pg": "Power Level Mode"
+   },
    {
     "t": "app",
     "id": "sensor.dishwasher_operation_state",

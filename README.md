@@ -18,6 +18,7 @@ It finds the entities in Home Assistant by itself. No YAML and no per-appliance 
 | --- | --- | --- |
 | Running now | **Appliances**: a sensor whose state is a program state such as `Run`, `in_use`, `DelayedStart`, `Pause`, `ActionRequired` or `Finished`. It is recognized by its name (`*_operation_state`, `*_machine_state`, `*_current_status`, `*_program_state` and similar) or by an `options` list containing a running state. That covers Home Connect (core and custom), Miele, LG ThinQ and others | Progress, time left and ready time, phase, program, device |
 | | The appliance's other entities, from the same device, or from the same name prefix when there is no device: `*progress*`, `*remaining*`, `*finish*`, `*phase*`, `*program*` | |
+| | One row per device: a device with several status sensors, such as a hob with one per cooking zone, shows once, from its own sensor or else a running zone's | |
 | | **Timers** while active or paused | Countdown, duration |
 | | **Vacuums and lawn mowers** while cleaning, mowing, returning, paused or in error | Battery |
 | | **Running binary sensors** (off by default: often busy) | Running since |
@@ -51,17 +52,17 @@ Each section shows up to **Items per section** items, then a **+N more** row. Ta
 
 ## Installation
 
-[![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=AivarasAukselis/hs-actions)
+[![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=AivarasAukselis/ks-actions)
 
 Or, in Kiosk Satellite:
 
 1. Open **Settings > Plugin Manager** and turn on **Enable Plugins**.
-2. Choose **Add plugin**, paste `https://github.com/AivarasAukselis/hs-actions` and choose **Preview**.
+2. Choose **Add plugin**, paste `https://github.com/AivarasAukselis/ks-actions` and choose **Preview**.
 3. Review the plugin, choose **Trust and install**, then turn it on.
 
 Then edit a native dashboard, choose **Add card** and pick **Live activity** under Information.
 
-Kiosk Satellite installs the latest stable release. A new version in `kiosk-satellite-plugin.json`, pushed to `main` with its section in [CHANGELOG.md](CHANGELOG.md), is published by the **Publish release** workflow; see [Releases](#releases). Every push also builds a ZIP you can download from the run under [Actions](https://github.com/AivarasAukselis/hs-actions/actions) and install with **Plugin Manager > Developer Tools > Install from ZIP**.
+Kiosk Satellite installs the latest stable release. A new version in `kiosk-satellite-plugin.json`, pushed to `main` with its section in [CHANGELOG.md](CHANGELOG.md), is published by the **Publish release** workflow; see [Releases](#releases). Every push also builds a ZIP you can download from the run under [Actions](https://github.com/AivarasAukselis/ks-actions/actions) and install with **Plugin Manager > Developer Tools > Install from ZIP**.
 
 ## Settings
 

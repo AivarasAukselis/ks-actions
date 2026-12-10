@@ -175,6 +175,9 @@ final class Presenter {
             }
             if (finish != null && progress == null && since > 0 && since < now) start = since;
         }
+        // A program without an end, such as a hob's power level, reports 100% while it runs: no bar, as nothing is
+        // counting down.
+        if (progress != null && progress >= 1 && !FINISHED.equals(state) && finish == null && left == null) progress = null;
         if (FINISHED.equals(state)) progress = 1.0;
         e.put("progress", progress);
         e.put("start", start);

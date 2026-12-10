@@ -62,7 +62,8 @@ public final class LiveActivityTest {
         List<String> order = new ArrayList<>();
         for (Map<String, Object> e : r.events) order.add((String) e.get("key"));
         eq(Arrays.asList("timer.pasta", "sensor.tumble_dryer", "sensor.dishwasher_operation_state",
-            "sensor.car_charging_state", "vacuum.roborock", "sensor.washer_operation_state"), order,
+            "sensor.bosch_hob_operation_state", "sensor.car_charging_state", "vacuum.roborock",
+            "sensor.washer_operation_state"), order,
             "running by finish time, then without one, finished last");
 
         Map<String, Object> dish = find(r.events, "sensor.dishwasher_operation_state");
@@ -74,6 +75,14 @@ public final class LiveActivityTest {
         eq(now - 60_000 + 4_500_000, dish.get("finish"), "finish from hours left");
         eq("Drying · Eco 50°C", dish.get("line"), "phase and program");
         check(((List<?>) dish.get("details")).contains(Arrays.asList("Area", "Kitchen")), "area in details");
+
+        // The hob shows once, though its zone 500 runs too, and without a full bar for a power level that never ends.
+        Map<String, Object> hob = find(r.events, "sensor.bosch_hob_operation_state");
+        eq("Bosch Hob", hob.get("name"), "the device's name");
+        eq("mdi:stove", hob.get("icon"), "hob icon");
+        eq("Power Level Mode", hob.get("line"), "program");
+        check(hob.get("progress") == null && hob.get("finish") == null, "100% with nothing left is no progress");
+        approx(0, (Double) hob.get("ring"), "no bar");
 
         Map<String, Object> dryer = find(r.events, "sensor.tumble_dryer");
         eq("mdi:tumble-dryer", dryer.get("icon"), "dryer icon");
@@ -180,7 +189,7 @@ public final class LiveActivityTest {
         hub.drain();
         Map<String, Object> data = host.lastData();
         eq(Boolean.TRUE, data.get("ready"), "ready");
-        eq(6, ((List<?>) data.get("events")).size(), "events published");
+        eq(7, ((List<?>) data.get("events")).size(), "events published");
         eq(3, ((List<?>) data.get("problems")).size(), "problems published");
         eq("Washing machine finished at 19:18", data.get("last_text"), "last finished");
 
@@ -224,7 +233,7 @@ public final class LiveActivityTest {
 
         hub.execute("dismiss", args("sensor.washer_operation_state"));
         hub.drain();
-        eq(5, ((List<?>) host.lastData().get("events")).size(), "dismissed");
+        eq(6, ((List<?>) host.lastData().get("events")).size(), "dismissed");
 
         // A template error reaches the card and the plugin page.
         Map<String, Object> error = new HashMap<>();

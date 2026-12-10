@@ -6,9 +6,16 @@
 {%- set live = ['run', 'running', 'in_use', 'inuse', 'program_running', 'pause', 'paused', 'delayedstart', 'delayed_start', 'waiting_to_start', 'actionrequired', 'action_required', 'rinse_hold', 'failure', 'error', 'finished', 'program_ended', 'end', 'ended', 'complete', 'completed', 'done'] -%}
 {%- set skip = ['friendly_name', 'device_class', 'icon', 'entity_picture', 'attribution', 'supported_features', 'restored', 'assumed_state', 'unit_of_measurement', 'state_class'] -%}
 
-{#- Appliances: a status sensor and the siblings discovery found next to it. -#}
-{%- for a in d.app -%}
-{%- set so = expand(a[0]) | first -%}
+{#- Appliances: one row a device, from its first status sensor that is live (the main one before a hob's zones),
+    with the siblings discovery found next to it. -#}
+{%- for g in d.app -%}
+{%- set pick = namespace(a=none) -%}
+{%- for c in g if pick.a is none -%}
+{%- set co = expand(c[0]) | first -%}
+{%- if co and (co.state | lower | regex_replace('^.*[.]', '')) in live -%}{%- set pick.a = c -%}{%- endif -%}
+{%- endfor -%}
+{%- set a = pick.a -%}
+{%- set so = (expand(a[0]) | first) if a else none -%}
 {%- if so -%}
 {%- set k = so.state | lower | regex_replace('^.*[.]', '') -%}
 {%- if k in live -%}
