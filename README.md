@@ -22,8 +22,10 @@ It finds the entities in Home Assistant by itself. No YAML and no per-appliance 
 | | **Timers** while active or paused | Countdown, duration |
 | | **Vacuums and lawn mowers** while cleaning, mowing, returning, paused or in error | Battery |
 | | **Running binary sensors** (off by default: often busy) | Running since |
-| Needs attention | **Problem binary sensors** while on | Device, model, area, since, the sensor's attributes |
+| Needs attention | **Problem binary sensors** while on | What is wrong (from attributes such as `issues`), device, model, area, since, the sensor's other attributes |
 | | **Battery binary sensors** while on, including Battery Notes' `*_battery_plus_low` | Battery type and quantity, level, last replaced, Battery Notes' note |
+
+An appliance that Home Assistant still reports as running, but that stopped updating, is hidden: an hour after it should have been ready, or after 12 hours without an update when it has no finish time.
 
 When a device has both its own battery-low sensor and Battery Notes', the card shows it once, with Battery Notes' details.
 
@@ -112,6 +114,7 @@ The plugin's page in Plugin Manager shows how many appliances, timers, problem a
 | --- | --- |
 | Looking for what is running… stays | The plugin is off, or Kiosk Satellite cannot reach Home Assistant |
 | An appliance never shows | Its status sensor's name or options don't match. Add it under **Other activities** |
+| A running appliance is missing | The plugin's page in Plugin Manager names it when it stopped updating. Reload its integration in Home Assistant |
 | Something shows that you don't care about | Add it under **Never show** |
 | No time left | The appliance has no remaining or finish entity, or it is named differently. Set **Time left or finish time** in **Other activities** |
 

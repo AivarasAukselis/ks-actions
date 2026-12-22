@@ -34,12 +34,22 @@ final class Presenter {
     private static final Pattern STATUS_SUFFIX = Pattern.compile(
         "(?i)\\s+(operation\\s*state|operation\\s*status|machine\\s*state|appliance\\s*state|current\\s*status|"
             + "run\\s*state|cycle\\s*state|program\\s*state|program\\s*status|status|state)$");
+    private static final Pattern ATTENTION_SUFFIX = Pattern.compile("(?i)[\\s:-]+needs\\s+attention$");
+    /** Attributes that say what is wrong, shown as text of their own instead of in the table. */
+    private static final Pattern ISSUE_KEY = Pattern.compile(
+        "(?i)issue|problem|error|reason|warning|fault|message|description");
+    /** A running appliance this long past its expected finish, with nothing updated since, is over. */
+    static final long OVERDUE_MS = 3_600_000L;
+    /** The same without an expected finish: this long without any update. */
+    static final long SILENT_MS = 12 * 3_600_000L;
     private static final Set<String> NOT_A_DETAIL = set("no program", "none", "-", "off");
 
     /** What the card shows, ready to publish. */
     static final class Result {
         final List<Map<String, Object>> events = new ArrayList<>();
         final List<Map<String, Object>> problems = new ArrayList<>();
+        /** Appliances left out because Home Assistant still says they run, but stopped hearing from them. */
+        final List<String> stale = new ArrayList<>();
     }
 
     private final long now;
@@ -81,6 +91,10 @@ final class Presenter {
                 default: {
                     Map<String, Object> e = event(t, r);
                     if (e == null) continue;
+                    if ("app".equals(t) && stale(r, (String) e.get("state"))) {
+                        out.stale.add((String) e.get("name"));
+                        continue;
+                    }
                     Long gone = dismissed.get(id);
                     if (FINISHED.equals(e.get("state")) && gone != null && gone.equals(e.get("since"))) continue;
                     out.events.add(e);
@@ -218,6 +232,26 @@ final class Presenter {
         return e;
     }
 
+    /**
+     * Whether an appliance only seems to run: when one is switched off or loses its connection during a program, Home
+     * Assistant can keep its last state for days. Its status, progress, time left, phase and program all stand still
+     * then, well past the time it should have been ready.
+     */
+    private boolean stale(Map<?, ?> r, String state) {
+        long updated = ms(r.get("up"));
+        if (!RUNNING.equals(state) || updated <= 0) return false;
+        long silent = now - updated;
+        double end = Values.time(r.get("f"));
+        if (!Double.isFinite(end)) end = Values.iso(String.valueOf(r.get("r")));
+        if (!Double.isFinite(end)) {
+            // Zero left is no expectation: a hob's power level reports it while it cooks.
+            double left = Values.durationSeconds(r.get("r"), r.get("ru")), at = Values.time(r.get("rt"));
+            if (left > 0 && Double.isFinite(at)) end = at + left * 1000;
+        }
+        if (Double.isFinite(end) && silent > OVERDUE_MS && now - end > OVERDUE_MS) return true;
+        return silent > SILENT_MS && !(end > now);
+    }
+
     static String category(String s) {
         if (s == null) return null;
         if (RUN.contains(s)) return RUNNING;
@@ -266,7 +300,8 @@ final class Presenter {
         String id = str(r.get("id"));
         Map<String, Object> p = base(r, "problem", str(r.get("n")), str(r.get("ic")) != null ? str(r.get("ic")) : "mdi:alert-circle-outline");
         String area = str(r.get("ar")), device = str(r.get("dn"));
-        String name = (String) p.get("name");
+        String name = ATTENTION_SUFFIX.matcher((String) p.get("name")).replaceAll("");
+        p.put("name", name);
         p.put("line", device != null && !name.toLowerCase(locale).contains(device.toLowerCase(locale))
             ? join(device, area == null ? null : "· " + area) : area == null ? "" : area);
         List<List<String>> details = new ArrayList<>();
@@ -274,19 +309,49 @@ final class Presenter {
         add(details, "Model", join(str(r.get("mf")), str(r.get("md"))));
         add(details, "Area", area);
         add(details, "Since", when(ms(r.get("lc"))));
+        List<List<String>> issues = new ArrayList<>();
         Object at = r.get("at");
         if (at instanceof List) {
             for (Object kv : (List<?>) at) {
                 if (!(kv instanceof List) || ((List<?>) kv).size() < 2) continue;
-                String key = str(((List<?>) kv).get(0)), value = str(((List<?>) kv).get(1));
-                if (key == null || Values.blank(value)) continue;
+                String key = str(((List<?>) kv).get(0));
+                Object raw = ((List<?>) kv).get(1);
+                if (key == null || Values.blank(raw)) continue;
+                String value = raw.toString().trim();
+                List<String> items = raw instanceof List ? texts((List<?>) raw) : Values.listItems(value);
+                boolean issue = ISSUE_KEY.matcher(key).find();
+                if (issue && (items != null || value.contains(" "))) {
+                    for (String item : items != null ? items : Collections.singletonList(value)) issues.add(issue(item));
+                    continue;
+                }
+                if (items != null) value = String.join(", ", items);
                 double t = Values.iso(value);
                 add(details, Values.human(key), Double.isFinite(t) ? when((long) t) : value);
             }
         }
         p.put("details", details);
+        p.put("issues", issues);
+        // The list says what is wrong too, when that is short: "Measurement stuck +1 · Attic".
+        String first = issues.isEmpty() ? null : issues.get(0).get(0) != null ? issues.get(0).get(0) : issues.get(0).get(1);
+        if (first != null && first.length() <= 30) {
+            String line = (String) p.get("line");
+            p.put("line", first + (issues.size() > 1 ? " +" + (issues.size() - 1) : "") + (line.isEmpty() ? "" : " · " + line));
+        }
         p.put("note", notes(Collections.singletonList(id), notes, null));
         return p;
+    }
+
+    /** "Measurement stuck: voltage stuck at 3000" as a title and a text; the title is null when there is none. */
+    static List<String> issue(String text) {
+        int colon = text.indexOf(": ");
+        if (colon < 1 || colon > 40 || text.substring(colon + 2).trim().isEmpty()) return Arrays.asList(null, capitalize(text));
+        return Arrays.asList(capitalize(text.substring(0, colon).trim()), capitalize(text.substring(colon + 2).trim()));
+    }
+
+    private static List<String> texts(List<?> values) {
+        List<String> out = new ArrayList<>();
+        for (Object v : values) if (!Values.blank(v)) out.add(v.toString().trim());
+        return out;
     }
 
     private Map<String, Object> battery(Map<?, ?> r, List<String> ids, Map<String, List<String>> notes) {
@@ -330,6 +395,7 @@ final class Presenter {
         p.put("since", ms(r.get("lc")));
         p.put("color", "battery".equals(kind) ? "#ff9800" : "#f44336");
         p.put("battery", null);
+        p.put("issues", Collections.emptyList());
         p.put("replace", null);
         return p;
     }

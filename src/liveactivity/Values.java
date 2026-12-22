@@ -3,6 +3,8 @@
 package liveactivity;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -84,6 +86,34 @@ final class Values {
             case "ms": return n / 1000;
             default: return n * 60;
         }
+    }
+
+    /**
+     * The items of a list written as text, as Python or JSON prints it: "['a', \"b's\"]". A list cut short keeps what
+     * is there, its last item ending in "…". Null when the text is not such a list.
+     */
+    static List<String> listItems(String text) {
+        String s = text == null ? "" : text.trim();
+        if (!s.startsWith("['") && !s.startsWith("[\"")) return null;
+        List<String> out = new ArrayList<>();
+        int i = 1;
+        while (i < s.length()) {
+            char quote = s.charAt(i++);
+            if (quote != '\'' && quote != '"') continue;
+            StringBuilder item = new StringBuilder();
+            boolean closed = false;
+            while (i < s.length() && !closed) {
+                char c = s.charAt(i++);
+                if (c == quote) closed = true;
+                else if (c == '\\' && i < s.length()) {
+                    char e = s.charAt(i++);
+                    item.append(e == 'n' || e == 't' ? ' ' : e);
+                } else item.append(c);
+            }
+            String value = item.toString().trim();
+            if (!value.isEmpty()) out.add(closed ? value : value + "…");
+        }
+        return out;
     }
 
     /** "laundry_care_washer_program_cotton" stays as Home Assistant translated it; a raw key gets its last part. */

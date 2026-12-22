@@ -184,7 +184,20 @@ def details(items, limit):
     return {"type": "repeat", "items": items, "as": "row", "direction": "column",
             "template": listed({"type": "box", "visible": "=index < " + str(limit), "child": hstack([
                 {"type": "box", "width": 112, "child": second("=row[0]")},
-                text("=row[1]", size="=size.state", max_lines=1, flex=1)], 0)}, 4)}
+                text("=row[1]", size="=size.state", max_lines=3, flex=1)], 0, align="start")}, 4)}
+
+
+def issues(items):
+    """What is wrong, each with a mark, its title if it has one and its text in full."""
+    return {"type": "repeat", "items": items, "as": "issue", "direction": "column",
+            "visible": "=len(" + items[1:] + ") > 0",
+            "template": listed(hstack([
+                {"type": "icon", "icon": "mdi:alert-circle-outline", "size": 18, "color": "=" + D + ".color"},
+                vstack([
+                    text("=issue[0] ?? ''", size="=size.state", weight="semibold", max_lines=2,
+                         visible="=issue[0] != null"),
+                    text("=issue[1]", size="=size.state", max_lines=5,
+                         color="=issue[0] != null ? skin.muted : skin.text")], 2, flex=1)], 8, align="start"), 10)}
 
 
 # The sections: running now, all quiet, needs attention.
@@ -235,6 +248,7 @@ DETAIL = vstack([
     hstack([{"type": "icon", "icon": "mdi:note-text-outline", "size": 18, "color": "skin.muted"},
             text("=" + D + ".note", size="=size.state", max_lines=3, flex=1)], 8,
            align="start", visible="=" + D + ".note != null"),
+    issues("=(" + D + ".issues ?? [])"),
     details("=" + D + ".details", 6),
     text("=" + LIVE + ".notice", size="=size.state", color="skin.primary", max_lines=2,
          visible="=" + LIVE + ".notice != null"),

@@ -2,6 +2,12 @@
 
 Each version's section becomes its release notes, which Kiosk Satellite shows before an update.
 
+## v1.1.3 - 2026-12-22
+
+- **No more appliances stuck on Running**: when Home Assistant keeps an appliance's last state for days, such as a dishwasher that lost its connection during a program, the card hides it an hour after it should have been ready, or after 12 hours without any update when it has no finish time. The plugin's page in Plugin Manager names what is hidden.
+- **Readable issues**: tapping a problem lists each of its issues with a title and its whole text, in place of one cut-off line of code. Other long details wrap too.
+- **What is wrong, in the list**: a problem's line starts with its first issue, such as "Measurement stuck · Attic", and names no longer repeat "Needs attention".
+
 ## v1.1.2 - 2026-12-10
 
 - **One row per appliance**: a device with several status sensors, such as a hob with one for each cooking zone, showed once for every sensor that was running. It now shows once, from its own status or else a running zone's, with that sensor's own progress, time left and program.

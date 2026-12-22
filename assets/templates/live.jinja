@@ -30,6 +30,7 @@
   'r': ro.state if ro else none, 'ru': (ro.attributes.unit_of_measurement | default(none)) if ro else none,
   'rdc': (ro.attributes.device_class | default(none)) if ro else none, 'rt': as_timestamp(ro.last_updated) if ro else none,
   'f': states(a[3]) if a[3] else none,
+  'up': as_timestamp(expand(a | select('string') | list) | map(attribute='last_updated') | max),
   'ph': state_translated(a[4]) if a[4] else none,
   'pg': state_translated(a[5]) if a[5] else none
 }] -%}
@@ -79,14 +80,21 @@
 {%- endif -%}
 {%- endfor -%}
 
-{#- Problems, with what their device and attributes say. -#}
+{#- Problems, with what their device and attributes say. A list, such as a device's issues, stays a list. -#}
 {%- for so in expand(d.prob) if so.state == 'on' -%}
 {%- if ns.rows | length < 80 -%}
 {%- set dev = device_id(so.entity_id) -%}
 {%- set at = namespace(l=[]) -%}
 {%- if not lite -%}
 {%- for k, v in so.attributes.items() if k not in skip and at.l | length < 6 -%}
-{%- set at.l = at.l + [[k, (v | string)[:80]]] -%}
+{%- if v is iterable and v is not string and v is not mapping -%}
+{%- set li = namespace(l=[]) -%}
+{%- for i in (v | list)[:8] -%}{%- set li.l = li.l + [(i | string)[:240]] -%}{%- endfor -%}
+{%- if v | list | length > 8 -%}{%- set li.l = li.l + ['+' ~ ((v | list | length) - 8) ~ ' more'] -%}{%- endif -%}
+{%- set at.l = at.l + [[k, li.l]] -%}
+{%- else -%}
+{%- set at.l = at.l + [[k, (v | string)[:(600 if k is search('issue|problem|error|reason|warning|fault|message|description') else 120)]]] -%}
+{%- endif -%}
 {%- endfor -%}
 {%- endif -%}
 {%- set ns.rows = ns.rows + [{

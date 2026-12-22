@@ -194,6 +194,13 @@ def house():
     h.add('binary_sensor.kitchen_leak', 'on', {'device_class': 'problem', 'friendly_name': 'Kitchen leak',
                                                'last_seen': '2026-12-09T18:00:00', 'linkquality': 120},
           device='dev_leak', area='Kitchen', changed=NOW - dt.timedelta(hours=2))
+    # A device watchdog: what is wrong is a list of texts.
+    h.device('dev_attic', 'Attic Door', 'Third Reality', 'Door sensor')
+    h.add('binary_sensor.attic_door_needs_attention', 'on',
+          {'device_class': 'problem', 'friendly_name': 'Attic Door Needs attention',
+           'issues': ['Measurement stuck: voltage stuck at 3000 for 5 days, while the other values of this sensor '
+                      'went on changing', 'Low signal']},
+          device='dev_attic', area='Attic', changed=NOW - dt.timedelta(hours=6))
     h.add('binary_sensor.boiler_fault', 'off', {'device_class': 'problem'})
     h.add('binary_sensor.ignored_problem', 'on', {'device_class': 'problem'})
     # Battery Notes on a door sensor, next to the device's own battery-low sensor.
@@ -271,7 +278,8 @@ class TemplatesTest(unittest.TestCase):
         self.assertEqual(self.d['timer'], ['timer.idle', 'timer.pasta'])
         self.assertEqual(self.d['vac'], ['vacuum.roborock'])
         self.assertEqual(self.d['run'], [])
-        self.assertEqual(self.d['prob'], ['binary_sensor.boiler_fault', 'binary_sensor.kitchen_leak'])
+        self.assertEqual(self.d['prob'], ['binary_sensor.attic_door_needs_attention', 'binary_sensor.boiler_fault',
+                                          'binary_sensor.kitchen_leak'])
         self.assertEqual(sorted(self.d['bat']), ['binary_sensor.front_door_battery_low',
                                                  'binary_sensor.front_door_battery_plus_low',
                                                  'binary_sensor.remote_battery_low'])
@@ -290,6 +298,8 @@ class TemplatesTest(unittest.TestCase):
         dish = by[('app', 'sensor.dishwasher_operation_state')]
         self.assertEqual((dish['s'], dish['n'], dish['p'], dish['r'], dish['ru'], dish['ph'], dish['pg'], dish['ar']),
                          ('run', 'Dishwasher Operation State', '47', '1.25', 'h', 'Drying', 'Eco 50°C', 'Kitchen'))
+        # The newest update of all its entities: the time left, a minute ago.
+        self.assertEqual(dish['up'], (NOW - dt.timedelta(minutes=1)).timestamp())
         washer = by[('app', 'sensor.washer_operation_state')]
         self.assertEqual((washer['s'], washer['n'], washer['pg'], washer['mf']),
                          ('finished', 'Washing machine', 'Cotton', 'Bosch'))
@@ -304,6 +314,9 @@ class TemplatesTest(unittest.TestCase):
         self.assertEqual((leak['dn'], leak['md'], leak['ar']), ('Leak sensor', 'SJCGQ11LM', 'Kitchen'))
         self.assertEqual(dict(leak['at']), {'last_seen': '2026-12-09T18:00:00', 'linkquality': '120'})
         self.assertNotIn(('prob', 'binary_sensor.boiler_fault'), by)
+        issues = dict(by[('prob', 'binary_sensor.attic_door_needs_attention')]['at'])['issues']
+        self.assertEqual(len(issues), 2)
+        self.assertTrue(issues[0].endswith('went on changing'), 'a list keeps its whole texts')
         plus = by[('bat', 'binary_sensor.front_door_battery_plus_low')]
         self.assertEqual((plus['bt'], plus['lvl'], plus['note'], plus['bn']),
                          ('CR1632', '8', 'Twist the cover anticlockwise', True))
@@ -316,6 +329,12 @@ class TemplatesTest(unittest.TestCase):
         rows = self.h.render('live.jinja', d=self.d, manual=[], lite=True)['rows']
         leak = [r for r in rows if r['id'] == 'binary_sensor.kitchen_leak'][0]
         self.assertEqual(leak['at'], [])
+
+    def test_long_lists_are_cut(self):
+        self.h.states['binary_sensor.kitchen_leak'].attributes['issues'] = [f'Issue {i}' for i in range(11)]
+        rows = self.h.render('live.jinja', d=self.d, manual=[], lite=False)['rows']
+        leak = [r for r in rows if r['id'] == 'binary_sensor.kitchen_leak'][0]
+        self.assertEqual(dict(leak['at'])['issues'][-2:], ['Issue 7', '+3 more'])
 
     def test_size_stays_small(self):
         text = json.dumps(self.h.render('live.jinja', d=self.d, manual=MANUAL, lite=False))

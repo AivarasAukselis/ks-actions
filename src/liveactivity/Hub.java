@@ -314,7 +314,14 @@ final class Hub {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("ready", loaded);
         data.put("events", events);
-        data.put("problems", r.problems);
+        // Issue texts can be long and card data is limited: only the open item needs them.
+        List<Map<String, Object>> listed = new ArrayList<>();
+        for (Map<String, Object> p : r.problems) {
+            Map<String, Object> copy = new LinkedHashMap<>(p);
+            copy.remove("issues");
+            listed.add(copy);
+        }
+        data.put("problems", listed);
         data.put("open", open);
         data.put("parent", parent);
         data.put("detail", detail);
@@ -332,15 +339,16 @@ final class Hub {
         } catch (RuntimeException ex) {
             host.log("Card data refused: " + ex.getMessage());
         }
-        status(events.size(), r.problems.size());
+        status(events.size(), r.problems.size(), r.stale);
     }
 
-    private void status(int events, int problems) {
+    private void status(int events, int problems, List<String> stale) {
         String text = error != null ? error
             : !loaded ? "Looking for entities in Home Assistant"
             : events + (events == 1 ? " activity, " : " activities, ") + problems + (problems == 1 ? " problem" : " problems")
                 + (discovery == null ? "" : ". Watching " + count("app") + " appliances, " + count("timer") + " timers, "
-                    + count("prob") + " problem and " + count("bat") + " battery sensors");
+                    + count("prob") + " problem and " + count("bat") + " battery sensors")
+                + (stale.isEmpty() ? "" : ". Hidden, no longer updating: " + String.join(", ", stale));
         if (text.equals(lastStatus)) return;
         lastStatus = text;
         try { host.status(text, error != null); } catch (RuntimeException ignored) { /* Stopped. */ }

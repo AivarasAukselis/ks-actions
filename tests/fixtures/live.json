@@ -86,6 +86,7 @@
   ],
   "run": [],
   "prob": [
+   "binary_sensor.attic_door_needs_attention",
    "binary_sensor.boiler_fault",
    "binary_sensor.kitchen_leak"
   ],
@@ -114,6 +115,7 @@
     "rdc": null,
     "rt": 1796840820.0,
     "f": null,
+    "up": 1796840820.0,
     "ph": null,
     "pg": "Power Level Mode"
    },
@@ -134,6 +136,7 @@
     "rdc": null,
     "rt": 1796840940.0,
     "f": null,
+    "up": 1796840940.0,
     "ph": "Drying",
     "pg": "Eco 50°C"
    },
@@ -154,6 +157,7 @@
     "rdc": null,
     "rt": 1796839200.0,
     "f": null,
+    "up": 1796839200.0,
     "ph": "Drying",
     "pg": null
    },
@@ -174,6 +178,7 @@
     "rdc": null,
     "rt": null,
     "f": "2026-12-09T19:18:00+01:00",
+    "up": 1796840280.0,
     "ph": null,
     "pg": "Cotton"
    },
@@ -214,6 +219,27 @@
     "rdc": null,
     "rt": null,
     "ph": null
+   },
+   {
+    "t": "prob",
+    "id": "binary_sensor.attic_door_needs_attention",
+    "n": "Attic Door Needs attention",
+    "lc": 1796819400.0,
+    "ar": "Attic",
+    "dv": "dev_attic",
+    "dn": "Attic Door",
+    "mf": "Third Reality",
+    "md": "Door sensor",
+    "ic": null,
+    "at": [
+     [
+      "issues",
+      [
+       "Measurement stuck: voltage stuck at 3000 for 5 days, while the other values of this sensor went on changing",
+       "Low signal"
+      ]
+     ]
+    ]
    },
    {
     "t": "prob",

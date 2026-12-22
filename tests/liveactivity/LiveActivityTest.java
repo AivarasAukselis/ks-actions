@@ -34,6 +34,8 @@ public final class LiveActivityTest {
         List<?> rows = (List<?>) ((Map<?, ?>) fixture.get("live")).get("rows");
         values();
         presenter(rows, now);
+        stale(rows, now);
+        issues(rows, now);
         dismissing(rows, now);
         hub(fixture, now);
         System.out.println("LiveActivityTest: " + checks + " checks passed");
@@ -117,7 +119,7 @@ public final class LiveActivityTest {
         List<String> problems = new ArrayList<>();
         for (Map<String, Object> p : r.problems) problems.add((String) p.get("key"));
         eq(Arrays.asList("binary_sensor.remote_battery_low", "binary_sensor.kitchen_leak",
-            "binary_sensor.front_door_battery_plus_low"), problems, "one per device, newest first");
+            "binary_sensor.attic_door_needs_attention", "binary_sensor.front_door_battery_plus_low"), problems, "one per device, newest first");
 
         Map<String, Object> remote = find(r.problems, "binary_sensor.remote_battery_low");
         Map<String, Object> door = find(r.problems, "binary_sensor.front_door_battery_plus_low");
@@ -142,6 +144,54 @@ public final class LiveActivityTest {
         eq("Check under the sink", leak.get("note"), "user note");
         check(((List<?>) leak.get("details")).contains(Arrays.asList("Last seen", "18:00")), "ISO attribute as a time");
         check(((List<?>) leak.get("details")).contains(Arrays.asList("Model", "Aqara SJCGQ11LM")), "model");
+    }
+
+    static final long MIN = 60_000, HOUR = 60 * MIN;
+
+    /** The dishwasher's row, with other values; whether it shows. */
+    static boolean shows(List<?> rows, long now, Object... changes) {
+        Map<String, Object> row = new HashMap<>();
+        for (Object o : rows) {
+            if (!"sensor.dishwasher_operation_state".equals(((Map<?, ?>) o).get("id"))) continue;
+            for (Map.Entry<?, ?> e : ((Map<?, ?>) o).entrySet()) row.put((String) e.getKey(), e.getValue());
+        }
+        for (int i = 0; i < changes.length; i += 2) row.put((String) changes[i], changes[i + 1]);
+        Presenter.Result r = new Presenter(now, AMS, Locale.UK).present(Collections.singletonList(row), new HashMap<>(), new HashMap<>());
+        check(r.events.size() + r.stale.size() == 1, "shown or stale");
+        return r.events.size() == 1;
+    }
+
+    static void stale(List<?> rows, long now) {
+        // 1.25 h left, updated a minute ago.
+        check(shows(rows, now), "running");
+        check(shows(rows, now + 2 * HOUR), "a little late is not stale");
+        check(!shows(rows, now + 3 * HOUR), "well past its finish and silent");
+        check(shows(rows, now + 3 * HOUR, "up", now + 3 * HOUR - 5 * MIN), "late, but still updating");
+        check(!shows(rows, now, "r", null, "up", now - 13 * HOUR), "no finish: silent for half a day");
+        check(shows(rows, now, "r", "0", "rt", now - 3 * HOUR, "up", now - 3 * HOUR), "zero left is no finish time");
+        check(shows(rows, now, "s", "paused", "up", now - 48 * HOUR), "paused stays");
+        check(shows(rows, now, "s", "finished", "up", now - 48 * HOUR), "finished stays until dismissed");
+        check(shows(rows, now, "up", null), "unknown update time");
+        // A real freeze: the last update came at 18:48:36 with 3h 22m left, and the state stayed "run" overnight.
+        long froze = (long) Values.iso("2026-12-21T17:48:36Z");
+        Object[] last = {"p", "10.0", "r", "3.36666666666667", "ru", "h", "rt", froze, "up", froze};
+        check(shows(rows, (long) Values.iso("2026-12-21T22:00:00+01:00"), last), "frozen, but due at 22:10");
+        check(shows(rows, (long) Values.iso("2026-12-21T23:10:00+01:00"), last), "within the hour after");
+        check(!shows(rows, (long) Values.iso("2026-12-21T23:11:00+01:00"), last), "hidden an hour after it was due");
+        check(!shows(rows, (long) Values.iso("2026-12-22T08:00:00+01:00"), last), "hidden the next morning");
+    }
+
+    static void issues(List<?> rows, long now) {
+        Map<String, Object> attic = find(new Presenter(now, AMS, Locale.UK).present(rows, new HashMap<>(), new HashMap<>()).problems,
+            "binary_sensor.attic_door_needs_attention");
+        eq("Attic Door", attic.get("name"), "the section already says needs attention");
+        eq("Measurement stuck +1 · Attic · 6 h ago", attic.get("meta"), "what is wrong in the list");
+        eq(Arrays.asList(
+            Arrays.asList("Measurement stuck", "Voltage stuck at 3000 for 5 days, while the other values of this sensor went on changing"),
+            Arrays.asList(null, "Low signal")), attic.get("issues"), "title and text");
+        check(!attic.get("details").toString().contains("Issues"), "not in the table too");
+        eq(Arrays.asList("a, b", "it's", "cut…"), Values.listItems("['a, b', \"it's\", 'cut"), "a list as text");
+        check(Values.listItems("[kitchen]") == null && Values.listItems("Offline") == null, "not a list");
     }
 
     static void dismissing(List<?> rows, long now) {
@@ -190,7 +240,7 @@ public final class LiveActivityTest {
         Map<String, Object> data = host.lastData();
         eq(Boolean.TRUE, data.get("ready"), "ready");
         eq(7, ((List<?>) data.get("events")).size(), "events published");
-        eq(3, ((List<?>) data.get("problems")).size(), "problems published");
+        eq(4, ((List<?>) data.get("problems")).size(), "problems published");
         eq("Washing machine finished at 19:18", data.get("last_text"), "last finished");
 
         // A tap shows an item in place of the sections; back closes it.
